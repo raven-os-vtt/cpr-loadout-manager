@@ -1,11 +1,11 @@
 {
   "id": "cpr-loadout-manager",
   "title": "Cyberpunk RED — Loadout & Equipment Manager",
-  "description": "Named loadouts and native Cyberpunk RED Stash transfers with RAVEN//OS visual styling. Transfers remain v0.2.2 beta; no Item Piles. V13 patch: Foundry 12/13, RED 0.92.4/0.93.2, AppV2 header control.",
-  "version": "0.2.3-beta.v13.2",
+  "description": "Paper-doll loadouts for Cyberpunk RED: gear up from native RED Stashes, supplies with restock targets, concealment, loadout art (with player uploads) and an optional weight readout. No Item Piles.",
+  "version": "0.3.0",
   "authors": [
     {
-      "name": "Cyberpunk RED campaign custom module"
+      "name": "Cyberpunk RED campaign custom module (Kieran)"
     }
   ],
   "compatibility": {
@@ -13,15 +13,35 @@
     "verified": "13.351",
     "maximum": "13"
   },
+  "relationships": {
+    "systems": [
+      {
+        "id": "cyberpunk-red-core",
+        "type": "system",
+        "compatibility": {
+          "minimum": "0.92.4",
+          "verified": "0.93.2"
+        }
+      }
+    ],
+    "recommends": [
+      {
+        "id": "mmutons-cyberpunk-red-weight-system",
+        "type": "module",
+        "reason": "Shows a carry-load bar and the load after gearing up."
+      },
+      {
+        "id": "token-variants",
+        "type": "module",
+        "reason": "Applies token art with Token Variant Art's settings."
+      }
+    ]
+  },
   "esmodules": [
     "scripts/main.js"
   ],
   "styles": [
-    "styles/loadout.css",
-    "styles/raven-loadout.css"
+    "styles/loadout.css"
   ],
-  "system": [
-    "cyberpunk-red-core"
-  ],
-  "socket": false
+  "socket": true
 }

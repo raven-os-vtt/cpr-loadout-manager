@@ -1,0 +1,236 @@
+<div class="cprlm-root">
+  {{!-- Top bar: loadout tabs, + New, SP / load readout, Stash tab --}}
+  <nav class="cprlm-top">
+    <span class="cprlm-logo">LOADOUT<span>//</span></span>
+    <div class="cprlm-tabs">
+      {{#each loadouts}}
+      <button type="button" class="cprlm-ltab {{#if active}}active{{/if}}" data-action="selectLoadout" data-id="{{id}}"><span class="dot {{level}}"></span>{{name}}</button>
+      {{/each}}
+      <button type="button" class="cprlm-btn small" data-action="newLoadout" {{#if busy}}disabled{{/if}}>+ New</button>
+    </div>
+    <div class="cprlm-readout">
+      <span>SP <b>{{sp.head}}</b> head · <b>{{sp.body}}</b> body</span>
+      {{#if load}}<span class="load">LOAD <span class="bar"><span class="fill {{#if load.over}}over{{/if}}" style="width:{{load.pct}}%"></span></span><b class="{{#if load.over}}over{{/if}}">{{load.text}}</b></span>{{/if}}
+    </div>
+    <button type="button" class="cprlm-stashtab {{#if tabStash}}active{{/if}}" data-action="tab" data-tab="{{#if tabStash}}doll{{else}}stash{{/if}}"><i class="fas fa-box-open"></i> STASH · {{stashCount}}</button>
+    {{#if locked}}<span class="cprlm-lockchip">LOCKED: IN COMBAT</span>{{/if}}
+  </nav>
+
+  {{#if recovery}}
+  <div class="cprlm-recovery"><i class="fas fa-triangle-exclamation"></i><span><b>Paused.</b> {{recoveryText}} Nothing else moves until this is sorted.</span><button type="button" class="cprlm-btn danger" data-action="recovery">Review</button></div>
+  {{/if}}
+
+  {{#if tabDoll}}
+  {{#if cur}}
+  <section class="cprlm-body">
+    {{!-- Left: weapons + supplies --}}
+    <div class="cprlm-col left">
+      <h2 class="cprlm-hd">Weapons · equipped</h2>
+      {{#each weaponsEquipped}}
+      <div class="cprlm-weapon" data-uuid="{{uuid}}">
+        <div class="dmg"><span class="tri">DMG</span><b>{{damage}}</b><small>{{mag}}</small></div>
+        <button type="button" class="main" data-action="openItem" data-uuid="{{uuid}}"><span class="name">{{name}}</span><span class="where {{whereCls}}">{{where}}</span></button>
+        <div class="side">
+          <button type="button" class="cprlm-chip {{concealCls}}" data-action="toggleConceal" data-key="{{key}}" {{#if concealDisabled}}disabled{{/if}}>{{concealLabel}}</button>
+          {{#if ../editing}}<span class="row"><button type="button" class="cprlm-mini" data-action="setCarried" data-key="{{key}}">→ Carried</button><button type="button" class="cprlm-mini bad" data-action="removeEntry" data-key="{{key}}" aria-label="Remove from loadout">×</button></span>{{/if}}
+        </div>
+      </div>
+      {{else}}<p class="cprlm-empty">No weapons in hand.</p>{{/each}}
+
+      <h2 class="cprlm-hd">Weapons · carried</h2>
+      {{#each weaponsCarried}}
+      <div class="cprlm-carried" data-uuid="{{uuid}}">
+        <button type="button" class="main" data-action="openItem" data-uuid="{{uuid}}"><span>{{name}}</span><span class="where {{whereCls}}">{{where}}</span></button>
+        <button type="button" class="cprlm-chip {{concealCls}}" data-action="toggleConceal" data-key="{{key}}" {{#if concealDisabled}}disabled{{/if}}>{{concealLabel}}</button>
+        {{#if ../editing}}<button type="button" class="cprlm-mini" data-action="setEquipped" data-key="{{key}}">Equip</button><button type="button" class="cprlm-mini bad" data-action="removeEntry" data-key="{{key}}" aria-label="Remove from loadout">×</button>{{/if}}
+      </div>
+      {{else}}<p class="cprlm-empty">None.</p>{{/each}}
+      {{#if editing}}<button type="button" class="cprlm-btn dashed" data-action="addWeapon">+ Add weapon</button>{{/if}}
+
+      <div class="cprlm-supplies">
+        <div class="cprlm-hdrow"><h2 class="cprlm-hd">Supplies</h2><button type="button" class="cprlm-mini" data-action="toggleAddSupply">{{#if addSupply}}Close{{else}}+ Add supply{{/if}}</button></div>
+        <div class="cprlm-scroll sup">
+          {{#each supplies}}
+          <div class="cprlm-sup {{level}}">
+            <span class="name">{{name}}</span>
+            {{#if tracked}}
+            <button type="button" class="cprlm-step" data-action="targetStep" data-key="{{key}}" data-step="-1" aria-label="Lower target">−</button>
+            <b>{{count}}</b>
+            <button type="button" class="cprlm-step" data-action="targetStep" data-key="{{key}}" data-step="1" aria-label="Raise target">+</button>
+            {{else}}
+            <b>{{count}}</b><button type="button" class="cprlm-mini cyan" data-action="track" data-key="{{key}}" data-have="{{have}}" data-name="{{name}}">Track</button>
+            {{/if}}
+          </div>
+          {{else}}<p class="cprlm-empty">No supplies tracked. Use + Add supply.</p>{{/each}}
+          {{#if addSupply}}
+          {{#each addable}}<div class="cprlm-sup add"><span class="name">{{name}} <small>· {{where}}</small></span><button type="button" class="cprlm-mini cyan" data-action="track" data-key="{{key}}" data-have="0" data-name="{{name}}">Track</button></div>{{/each}}
+          {{#if addEmpty}}<p class="cprlm-empty">Every stack on you or in a Stash is already tracked.</p>{{/if}}
+          {{/if}}
+        </div>
+        <div class="cprlm-suprow">
+          <button type="button" class="cprlm-btn small" data-action="restock" {{#if noRestock}}disabled{{/if}}>Restock</button>
+          <button type="button" class="cprlm-btn small" data-action="unload" {{#if noUnload}}disabled{{/if}}>Unload</button>
+          <label class="sr">Stash for supplies</label>
+          <select name="supplyStash" {{#if noStash}}disabled{{/if}}>{{#each supplyStashOptions}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{else}}<option>No Stash linked</option>{{/each}}</select>
+        </div>
+        <p class="cprlm-note">Have / target. Loaded mags stay in the gun.</p>
+      </div>
+    </div>
+
+    {{!-- Middle: figure + art --}}
+    <div class="cprlm-col mid">
+      <div class="cprlm-figure" data-drop="doll">
+        {{#if cur.portrait}}<img class="portrait" src="{{cur.portrait}}" alt="Portrait art for {{cur.name}}">
+        {{else}}
+        <svg class="outline" viewBox="0 0 320 520" role="img" aria-label="No portrait art yet"><g class="rings"><circle cx="160" cy="250" r="150"/><circle cx="160" cy="250" r="118" stroke-dasharray="6 8"/><circle cx="160" cy="250" r="86"/><path d="M10 250h40M270 250h40M160 90v30M160 380v30"/></g><g class="body" transform="translate(60 40)"><circle cx="100" cy="52" r="30"/><path d="M70 92Q100 84 130 92L158 110Q166 116 166 128L172 220Q173 230 164 232L156 232L150 140L146 210L142 250L136 400L112 400L104 262L96 262L88 400L64 400L58 250L54 210L50 140L44 232L36 232Q27 230 28 220L34 128Q34 116 42 110Z"/></g></svg>
+        {{/if}}
+        <div class="token">{{#if cur.token}}<img src="{{cur.token}}" alt="Token art">{{else}}{{cur.initials}}{{/if}}</div>
+        <div class="caption">
+          {{#if editing}}<label class="sr" for="cprlm-name-{{cur.id}}">Loadout name</label><input id="cprlm-name-{{cur.id}}" type="text" name="loadoutName" value="{{cur.name}}" maxlength="80">
+          {{else}}<div class="title">{{cur.name}}</div>{{/if}}
+          <div class="ready {{cur.level}}">{{cur.ready}}</div>
+        </div>
+      </div>
+      {{#if editing}}
+      <div class="cprlm-artrow">
+        <span>Portrait</span><button type="button" class="cprlm-mini" data-action="uploadArt" data-kind="portrait">Upload…</button><button type="button" class="cprlm-mini" data-action="linkArt" data-kind="portrait">Link…</button>{{#if canBrowse}}<button type="button" class="cprlm-mini" data-action="browseArt" data-kind="portrait">Browse…</button>{{/if}}
+      </div>
+      <div class="cprlm-artrow">
+        <span>Token</span><button type="button" class="cprlm-mini" data-action="uploadArt" data-kind="token">Upload…</button><button type="button" class="cprlm-mini" data-action="linkArt" data-kind="token">Link…</button>{{#if canBrowse}}<button type="button" class="cprlm-mini" data-action="browseArt" data-kind="token">Browse…</button>{{/if}}
+      </div>
+      <div class="cprlm-artrow"><button type="button" class="cprlm-mini" data-action="currentLook">Use current look</button><button type="button" class="cprlm-mini" data-action="clearArt">Clear art</button>
+        <label class="chk"><input type="checkbox" name="applyArt" {{#if cur.applyArt}}checked{{/if}}> Swap art on gear up</label></div>
+      <input type="file" name="artFile" accept="image/png,image/jpeg,image/webp,image/avif,image/gif" hidden>
+      <p class="cprlm-note">Tip: drag gear from the sheet onto the figure to add it.</p>
+      {{else}}
+      <p class="cprlm-note">{{#if cur.applyArt}}Gear up swaps {{actorName}}'s portrait and token to this look.{{else}}This loadout doesn't change art.{{/if}}</p>
+      {{/if}}
+    </div>
+
+    {{!-- Right: paper-doll slots --}}
+    <div class="cprlm-col right">
+      {{#each groups}}
+      <h2 class="cprlm-hd">{{label}}</h2>
+      <div class="cprlm-slots">
+        {{#each slots}}
+        <button type="button" class="cprlm-slot {{#if empty}}empty{{/if}} {{#if ../../editing}}edit{{/if}}" data-action="slotClick" data-slot="{{slot}}" data-pos="{{pos}}" data-uuid="{{uuid}}">
+          <span class="lbl">{{label}}{{#if state}} · {{state}}{{/if}}</span>
+          <span class="nm">{{#if empty}}Empty{{else}}{{name}}{{/if}}</span>
+          <span class="where {{whereCls}}">{{#if empty}}{{hint}}{{else}}{{where}}{{/if}}</span>
+        </button>
+        {{/each}}
+      </div>
+      {{/each}}
+
+      {{#if picker}}
+      <div class="cprlm-picker">
+        <div class="cprlm-hdrow"><h2 class="cprlm-hd">Choose: {{picker.label}}</h2><button type="button" class="cprlm-mini" data-action="closePicker">Cancel</button></div>
+        <p class="cprlm-note">Gear on {{actorName}} and in every linked Stash.</p>
+        <div class="cprlm-scroll list">
+          {{#each picker.options}}
+          <button type="button" class="cprlm-pick" data-action="pickItem" data-id="{{id}}" data-where="{{where}}"><span>{{name}}</span><span class="where {{whereCls}}">{{whereTxt}}</span></button>
+          {{/each}}
+          {{#if picker.empty}}<p class="cprlm-empty">No other gear fits this slot.</p>{{/if}}
+        </div>
+        {{#if picker.clearable}}<button type="button" class="cprlm-btn small" data-action="clearSlot">Leave this slot empty</button>{{/if}}
+      </div>
+      {{/if}}
+    </div>
+  </section>
+  {{else}}
+  <section class="cprlm-blank">
+    <p>No loadouts yet.</p>
+    <button type="button" class="cprlm-btn primary" data-action="newLoadout" {{#if busy}}disabled{{/if}}>+ New from what {{actorName}} has on</button>
+  </section>
+  {{/if}}
+  {{/if}}
+
+  {{#if tabStash}}
+  <section class="cprlm-stash">
+    <div class="cprlm-stashhead">
+      {{#each stashes}}<span class="cprlm-stashchip"><button type="button" data-action="openStash" data-id="{{id}}"><i class="fas fa-box"></i> {{name}} · {{count}}</button><button type="button" class="x" data-action="unlinkStash" data-id="{{id}}" aria-label="Unlink {{name}}">×</button></span>{{/each}}
+      <span class="link">
+        <label class="sr" for="cprlm-link">Stash to link</label>
+        <select id="cprlm-link" name="linkStash">{{#each linkOptions}}<option value="{{id}}">{{name}}</option>{{else}}<option value="">No other Containers you own</option>{{/each}}</select>
+        <button type="button" class="cprlm-btn small" data-action="linkStash">Link Stash</button>
+      </span>
+    </div>
+    {{#if noStash}}
+    <p class="cprlm-blank">Link a RED Container actor set to Stash mode (you need Owner on it).</p>
+    {{else}}
+    <div class="cprlm-twocol">
+      <div class="col" data-drop="charCol">
+        <h2 class="cprlm-hd">On {{actorName}}</h2>
+        <div class="cprlm-scroll list">
+          {{#each onList}}<label class="cprlm-row" data-uuid="{{uuid}}"><input type="checkbox" name="picked" value="{{id}}" {{#if on}}checked{{/if}}><span class="nm">{{name}}</span><small>{{slot}} · {{st}}</small></label>{{else}}<p class="cprlm-empty">Nothing to move.</p>{{/each}}
+        </div>
+      </div>
+      <div class="mid">
+        <button type="button" class="cprlm-btn primary" data-action="storePicked" {{#if noStore}}disabled{{/if}}>Store →</button>
+        <button type="button" class="cprlm-btn primary" data-action="retrievePicked" {{#if noRetrieve}}disabled{{/if}}>← Retrieve</button>
+        <p class="cprlm-note">Retrieved gear arrives Carried. You can drag rows across too.</p>
+      </div>
+      <div class="col stashcol" data-drop="stashCol">
+        <div class="cprlm-hdrow"><h2 class="cprlm-hd cyan">In</h2><select name="stashView">{{#each stashViewOptions}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></div>
+        <div class="cprlm-scroll list">
+          {{#each inList}}<label class="cprlm-row stash" data-uuid="{{uuid}}"><input type="checkbox" name="picked" value="{{id}}" {{#if on}}checked{{/if}}><span class="nm">{{name}}</span><small>{{slot}}</small></label>{{/each}}
+          {{#if inEmpty}}<p class="cprlm-empty">This Stash is empty.</p>{{/if}}
+        </div>
+      </div>
+    </div>
+    {{/if}}
+  </section>
+  {{/if}}
+
+  {{!-- Bottom bar --}}
+  <footer class="cprlm-bottom">
+    {{#if tabDoll}}{{#if cur}}
+    <button type="button" class="cprlm-btn gear" data-action="gearUp" {{#if blockGear}}disabled{{/if}}>GEAR UP</button>
+    <button type="button" class="cprlm-btn" data-action="equipOnly" {{#if blockGear}}disabled{{/if}}>Equip only</button>
+    <button type="button" class="cprlm-btn {{#if editing}}on{{/if}}" data-action="toggleEdit" {{#if busy}}disabled{{/if}}>{{#if editing}}Done{{else}}Edit{{/if}}</button>
+    <button type="button" class="cprlm-btn" data-action="duplicate" {{#if busy}}disabled{{/if}}>Duplicate</button>
+    {{#if editing}}
+    <button type="button" class="cprlm-btn" data-action="fromCurrent">Copy what {{actorName}} has on</button>
+    {{#if confirmDelete}}<span class="cprlm-confirm">Delete this loadout? Gear isn't touched. <button type="button" class="cprlm-btn danger small" data-action="deleteConfirm">Delete</button><button type="button" class="cprlm-btn small" data-action="deleteCancel">Keep</button></span>
+    {{else}}<button type="button" class="cprlm-btn danger" data-action="deleteAsk">Delete</button>{{/if}}
+    {{/if}}
+    {{/if}}{{/if}}
+    {{#if progress}}<span class="cprlm-progress"><span style="width:{{progress.pct}}%"></span></span>{{/if}}
+    <span class="cprlm-status">{{status}}</span>
+  </footer>
+
+  {{!-- Gear-up preview --}}
+  {{#if preview}}
+  <div class="cprlm-overlay">
+    <div class="cprlm-preview">
+      <h2 class="cprlm-hd yellow">{{preview.title}}</h2>
+      {{#each preview.lines}}<p class="{{#if bad}}bad{{/if}}"><b>{{head}}</b> {{body}}</p>{{/each}}
+      {{#if preview.hasLeftovers}}
+      <div class="cprlm-hdrow"><b>Not in this loadout</b>
+        {{#if preview.canStore}}<span>Store to <select name="leftStash">{{#each preview.stashOptions}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></span>{{/if}}
+      </div>
+      <div class="cprlm-scroll list">
+        {{#each preview.leftovers}}
+        <div class="cprlm-left">
+          <span>{{name}} <small>· {{note}}{{#if why}} · {{why}}{{/if}}</small></span>
+          <button type="button" class="cprlm-pill {{#if keep}}on{{/if}}" data-action="choice" data-key="{{key}}" data-value="keep" {{#if locked}}disabled{{/if}}>Keep</button>
+          <button type="button" class="cprlm-pill cyan {{#if store}}on{{/if}}" data-action="choice" data-key="{{key}}" data-value="store" {{#if locked}}disabled{{/if}} {{#unless ../preview.canStore}}disabled{{/unless}}>Store</button>
+        </div>
+        {{/each}}
+      </div>
+      <div class="cprlm-suprow"><button type="button" class="cprlm-mini" data-action="choiceAll" data-value="keep">Keep all</button>{{#if preview.canStore}}<button type="button" class="cprlm-mini" data-action="choiceAll" data-value="store">Store all</button>{{/if}}<span class="cprlm-note">Kept items that were Equipped drop to Carried.</span></div>
+      {{/if}}
+      {{#if preview.canStore}}<label class="chk"><input type="checkbox" name="restock" {{#if preview.restock}}checked{{/if}}> Restock and unload supplies: {{preview.supText}}{{#if preview.supShort}} (still short: {{preview.supShort}}){{/if}}</label>{{/if}}
+      {{#if preview.hasArt}}<p class="cprlm-note">{{#if preview.art}}Portrait and token will change.{{else}}Art won't change (turned off for this loadout).{{/if}}</p>{{/if}}
+      <div class="cprlm-suprow">
+        <button type="button" class="cprlm-btn gear" data-action="confirmGearUp" {{#if preview.blocked}}disabled{{/if}}>Confirm</button>
+        <button type="button" class="cprlm-btn" data-action="cancelPreview">Cancel</button>
+      </div>
+    </div>
+  </div>
+  {{/if}}
+
+  {{#if locked}}
+  <div class="cprlm-overlay lock"><div class="cprlm-lockbox"><b>LOADOUT LOCKED</b><p>{{actorName}} is in combat. You can look, but gear can't move until the fight ends. This unlocks on its own.</p></div></div>
+  {{/if}}
+</div>

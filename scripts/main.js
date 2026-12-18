@@ -1,33 +1,55 @@
-/** CPR Loadout & Equipment Manager v0.2.3 — RAVEN visual edition; native RED Stash unchanged. */
-import {openLoadoutManager} from './manager.js';
-import {journal} from './native-transfer.js';
-const MOD='cpr-loadout-manager';
-// V13 patch: verified RED versions only (0.93.2 checked: same equipped states, container actors and
-// deleteEmbeddedDocuments {unloadAmmo, deleteInstalled} options). Any other RED version locks the module again.
-const VERIFIED_RED=['0.92.4','0.93.2'];
-const supported=()=>[12,13].includes(game.release?.generation)&&game.system?.id==='cyberpunk-red-core'&&VERIFIED_RED.includes(String(game.system.version).replace(/^v/i,''));
-Hooks.once('init',()=>{
-  game.settings.register(MOD,'showActorButton',{name:'Show Loadout Button on RED Character Sheets',scope:'world',config:true,type:Boolean,default:true});
-  game.settings.register(MOD,'selectedPresetByActor',{name:'Last Selected Loadout',scope:'client',config:false,type:Object,default:{}});
-});
-Hooks.once('ready',()=>{
-  if(!supported()){console.warn('[CPR Loadout v0.2] Disabled: requires Foundry 12/13 and RED '+VERIFIED_RED.join(' or ')+'.');return;}
-  game.modules.get(MOD).api=Object.freeze({version:'0.2.3-beta',open:openLoadoutManager,inspect:(id)=>{const actor=game.actors.get(id);return {actor:actor?.name,stash:actor?.getFlag('world','cprLoadoutStashId'),presets:actor?.getFlag('world','cprLoadoutsV1')?.length??0,transaction:actor?journal(actor):null};}});
-  console.info('[CPR Loadout] v0.2.3 RAVEN visual build / native RED Stash ready; Item Piles not required.');
-});
-Hooks.on('getActorSheetHeaderButtons',(app,buttons)=>{
-  if(!supported()||!game.settings.get(MOD,'showActorButton'))return;
-  const actor=app?.actor??app?.object;
-  if(actor?.type!=='character'||!actor.isOwner)return;
-  buttons.unshift({label:'Loadout',class:'cpr-loadout-open',icon:'fas fa-vest',onclick:()=>openLoadoutManager(actor)});
+/**
+ * CPR Loadout Manager 0.3.0 — entry point.
+ * Settings, socket for GM-relayed art uploads, the "Loadout" sheet header button, live refresh hooks.
+ */
+import { MOD, supportProblem } from './adapter.js';
+import { setVersionGate, journal } from './native-transfer.js';
+import { supplyJournal } from './supplies.js';
+import { getLoadouts, needsMigration } from './store.js';
+import { openLoadout, refreshFor, refreshAll } from './app.js';
+import { onSocket, SOCKET } from './art.js';
+
+Hooks.once('init', () => {
+  game.settings.register(MOD, 'showActorButton', { name: 'Show "Loadout" button on RED character sheets', scope: 'world', config: true, type: Boolean, default: true });
+  game.settings.register(MOD, 'artFolder', { name: 'Folder for uploaded loadout art', hint: 'Inside Foundry\'s data folder. Each character gets a subfolder.', scope: 'world', config: true, type: String, default: 'cpr-loadouts' });
+  game.settings.register(MOD, 'artMaxMB', { name: 'Largest art upload (MB)', scope: 'world', config: true, type: Number, default: 5, range: { min: 1, max: 20, step: 1 } });
+  setVersionGate(supportProblem);
 });
 
-// V13 patch: RED 0.93 actor sheets are ApplicationV2 (header controls, not header buttons).
-Hooks.on('getHeaderControlsActorSheetV2',(app,controls)=>{
-  if(!supported()||!game.settings.get(MOD,'showActorButton'))return;
-  const actor=app?.document??app?.actor;
-  if(actor?.type!=='character'||!actor.isOwner)return;
-  if(app.options?.actions&&!app.options.actions.cprLoadoutOpen)app.options.actions.cprLoadoutOpen=function(){openLoadoutManager(this.document??this.actor);};
-  if(controls.some(c=>c.action==='cprLoadoutOpen'))return;
-  controls.unshift({action:'cprLoadoutOpen',icon:'fas fa-vest',label:'Loadout',visible:true});
+Hooks.once('ready', () => {
+  const problem = supportProblem();
+  if (problem) { console.warn(`[${MOD}] Disabled: ${problem}`); return; }
+  game.socket.on(SOCKET, (msg) => onSocket(msg).catch((e) => console.error(`[${MOD}] socket`, e)));
+  game.modules.get(MOD).api = Object.freeze({
+    version: '0.3.0',
+    open: (actor) => openLoadout(actor ?? canvas?.tokens?.controlled?.[0]?.actor ?? game.user.character),
+    inspect: (id) => {
+      const a = game.actors.get(id);
+      return a ? { actor: a.name, loadouts: getLoadouts(a).length, migrationPending: needsMigration(a), transferJournal: journal(a), supplyJournal: supplyJournal(a) } : null;
+    },
+  });
+  console.info(`[${MOD}] 0.3.0 ready (native RED Stashes; Item Piles not used).`);
 });
+
+Hooks.on('getActorSheetHeaderButtons', (app, buttons) => {
+  if (supportProblem() || !game.settings.get(MOD, 'showActorButton')) return;
+  const actor = app?.actor ?? app?.object;
+  if (actor?.type !== 'character' || !actor.isOwner) return;
+  buttons.unshift({ label: 'Loadout', class: 'cpr-loadout-open', icon: 'fas fa-vest', onclick: () => openLoadout(actor) });
+});
+
+// RED 0.93 (Foundry V13) actor sheets are ApplicationV2: the button goes in the header controls menu.
+Hooks.on('getHeaderControlsActorSheetV2', (app, controls) => {
+  if (supportProblem() || !game.settings.get(MOD, 'showActorButton')) return;
+  const actor = app?.document ?? app?.actor;
+  if (actor?.type !== 'character' || !actor.isOwner) return;
+  if (app.options?.actions && !app.options.actions.cprLoadoutOpen) app.options.actions.cprLoadoutOpen = function () { openLoadout(this.document ?? this.actor); };
+  if (controls.some((c) => c.action === 'cprLoadoutOpen')) return;
+  controls.unshift({ action: 'cprLoadoutOpen', icon: 'fas fa-vest', label: 'Loadout', visible: true });
+});
+
+// Live refresh: any change to the character, its items, or a linked Stash re-renders its open window.
+const itemChanged = (item) => { if (item?.parent?.documentName === 'Actor') refreshFor(item.parent.id); };
+for (const h of ['createItem', 'updateItem', 'deleteItem']) Hooks.on(h, itemChanged);
+Hooks.on('updateActor', (actor) => refreshFor(actor.id));
+for (const h of ['createCombat', 'updateCombat', 'deleteCombat', 'createCombatant', 'deleteCombatant']) Hooks.on(h, () => refreshAll());
