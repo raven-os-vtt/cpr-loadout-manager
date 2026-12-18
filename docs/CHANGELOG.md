@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.4 (2026-12-18) — feedback round 10
+- **Quick swap from the token:** hover the token HUD's Loadout (vest) button to list the character's loadouts (the worn one is marked). Clicking one gears up right away with the remembered Keep/Store choices and no preview; a notice says what moved. If something needs a decision (an item not in the loadout with no remembered Keep/Store, something existing twice, or an interrupted transfer), the window opens on that loadout with the GEAR UP preview instead. Clicking the vest itself still opens the window.
+- **Equip only removed** (GEAR UP covers it). Footer order: GEAR UP, SET LOADOUT, Edit, Duplicate.
+
 ## 0.3.3 (2026-12-18) — feedback round 9
 - **SET LOADOUT** (footer): saves what the character has on now, as it is, into the selected loadout (art and supplies kept). Enabled whenever the saved loadout differs from what is on (including carried extras the gear-up notes ignore). Covers "confirm all → Carried" notes and adding items like a carried shield. **Undo** appears in the status line.
 - **Owned → Carried:** inventory items in RED's Owned state get a `Carry` button, the Owned group gets `Carry all`, and right-click offers `Carry (on you, not equipped)`. Any inventory row can be right-clicked (stacks get a short menu).

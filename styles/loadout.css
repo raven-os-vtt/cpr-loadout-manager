@@ -1,4 +1,4 @@
-/* CPR Loadout Manager 0.3.3 — neon HUD skin. Everything is scoped to .cprlm3 (this window only). */
+/* CPR Loadout Manager 0.3.4 — neon HUD skin. Everything is scoped to .cprlm3 (this window only). */
 @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap');
 
 .cprlm3 {
@@ -263,3 +263,16 @@
 
 @keyframes cprlm-flick { 0%, 92%, 100% { opacity: 1; } 94% { opacity: .55; } 96% { opacity: .9; } }
 @media (prefers-reduced-motion: reduce) { .cprlm-logo { animation: none; } .cprlm-progress span { transition: none; } }
+
+/* 0.3.4 — token HUD quick swap (outside the window, so not scoped to .cprlm3) */
+#token-hud .cprlm-hud { position: relative; }
+#token-hud .cprlm-hud .cprlm-hud-swap { display: none; position: absolute; left: calc(100% + 6px); top: -6px; z-index: 50; width: 210px; padding: 4px; background: #12070a; border: 1px solid #ff4655; box-shadow: 0 8px 24px rgba(0, 0, 0, .7), 0 0 14px rgba(255, 70, 85, .3); flex-direction: column; gap: 2px; pointer-events: auto; }
+#token-hud .cprlm-hud:hover .cprlm-hud-swap, #token-hud .cprlm-hud:focus-within .cprlm-hud-swap { display: flex; }
+#token-hud .cprlm-hud-swap .hd { padding: 3px 6px; font: 700 11px Rajdhani, 'Arial Narrow', sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #ff4655; }
+#token-hud .cprlm-hud-swap .ft { padding: 4px 6px 2px; border-top: 1px solid #3f141b; font: 400 10px Inter, sans-serif; color: #c98d96; }
+#token-hud .cprlm-hud-swap button { display: flex; align-items: center; justify-content: flex-start; gap: 8px; width: 100%; height: 32px; margin: 0; padding: 0 6px; background: transparent; border: 0; color: #f5e9ea; font: 600 13px Inter, sans-serif; text-align: left; cursor: pointer; line-height: 1; }
+#token-hud .cprlm-hud-swap button:hover { background: #3f141b; }
+#token-hud .cprlm-hud-swap button img, #token-hud .cprlm-hud-swap button .ph { width: 24px; height: 24px; flex: none; border-radius: 50%; border: 2px solid #7a2531; object-fit: cover; background: #0e0608; }
+#token-hud .cprlm-hud-swap button.worn img, #token-hud .cprlm-hud-swap button.worn .ph { border-color: #3fffa8; box-shadow: 0 0 6px rgba(63, 255, 168, .7); }
+#token-hud .cprlm-hud-swap button span:not(.ph) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#token-hud .cprlm-hud-swap button i { color: #3fffa8; font-size: 11px; }

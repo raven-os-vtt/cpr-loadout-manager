@@ -1,5 +1,5 @@
 /**
- * CPR Loadout Manager 0.3.3 — the Loadout window (ApplicationV2 + Handlebars).
+ * CPR Loadout Manager 0.3.4 — the Loadout window (ApplicationV2 + Handlebars).
  * Re-renders in place; refreshes live from item / actor / combat hooks (see main.js).
  */
 import * as M from './model.js';
@@ -23,6 +23,30 @@ export function openLoadout(actor) {
     .then((did) => { if (did) app.ui.status = 'Your 0.2.x loadouts were copied to the new format. The old data is kept for rollback.'; })
     .catch((e) => console.error(`[${A.MOD}] migration`, e))
     .then(() => app.render({ force: true }));
+}
+
+/**
+ * 0.3.4 quick swap from the token HUD: gear up `loadoutId` right away with the remembered Keep/Store
+ * choices and no preview. If something needs a decision, the window opens on that loadout with the
+ * GEAR UP preview ready instead.
+ */
+export async function quickGearUp(actor, loadoutId) {
+  if (!actor || actor.type !== 'character' || !(actor.isOwner || game.user.isGM)) return;
+  const problem = A.supportProblem(); if (problem) return ui.notifications.error(`Loadout Manager: ${problem}`);
+  if (A.inCombat(actor)) return ui.notifications.warn(`Loadouts are locked while ${actor.name} is in combat.`);
+  await S.migrateIfNeeded(actor);
+  const app = OPEN.get(actor.id) ?? new LoadoutApp({ id: `cprlm-${actor.id}`, actor });
+  await S.setPrefs(actor, { selected: loadoutId });
+  Object.assign(app.ui, { tab: 'doll', editing: false, picker: null, swap: null, ctx: null, preview: null, undo: null });
+  const pv = { mode: 'stash', choices: {}, leftStash: null, restock: app.prefs.restock };
+  const why = app.quickCheck(loadoutId);
+  if (why) {
+    OPEN.set(actor.id, app);
+    app.ui.preview = pv;
+    ui.notifications.info(`${actor.name}: check the gear up first. ${why}`);
+    return app.render({ force: true });
+  }
+  await app.runGearUp(pv);
 }
 
 /** Re-render any open window that shows this actor (character or one of its Stashes). */
@@ -53,7 +77,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
       addWeapon: LoadoutApp._addWeapon, setEquipped: LoadoutApp._setEquipped, setCarried: LoadoutApp._setCarried, removeEntry: LoadoutApp._removeEntry,
       toggleConceal: LoadoutApp._toggleConceal, fromCurrent: LoadoutApp._fromCurrent,
       uploadArt: LoadoutApp._uploadArt, linkArt: LoadoutApp._linkArt, browseArt: LoadoutApp._browseArt, currentLook: LoadoutApp._currentLook, clearArt: LoadoutApp._clearArt,
-      gearUp: LoadoutApp._gearUp, equipOnly: LoadoutApp._equipOnly, choice: LoadoutApp._choice, choiceAll: LoadoutApp._choiceAll,
+      gearUp: LoadoutApp._gearUp, choice: LoadoutApp._choice, choiceAll: LoadoutApp._choiceAll,
       confirmGearUp: LoadoutApp._confirmGearUp, cancelPreview: LoadoutApp._cancelPreview,
       restock: LoadoutApp._restock, unload: LoadoutApp._unload, targetStep: LoadoutApp._targetStep, track: LoadoutApp._track, untrack: LoadoutApp._untrack, toggleAddSupply: LoadoutApp._toggleAddSupply,
       addGear: LoadoutApp._addGear, toggleStashPanel: LoadoutApp._toggleStashPanel, defaultStashSet: LoadoutApp._defaultStashSet, toggleChanges: LoadoutApp._toggleChanges, toggleInventory: LoadoutApp._toggleInventory,
@@ -542,13 +566,15 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (A.inCombat(this.actor)) return ui.notifications.warn(`Loadouts are locked while ${this.actor.name} is in combat.`);
     this._busy = true;
     try { await fn(); } catch (e) { console.error(`[${A.MOD}]`, e); ui.notifications.error(`Loadout stopped: ${e.message}`); this.ui.status = `Stopped: ${e.message}`; }
-    finally { this._busy = false; this.ui.progress = null; this.render(); }
+    finally { this._busy = false; this.ui.progress = null; this.redraw(); }
   }
+  /** Re-render only if the window is open (quick swap from the token runs without opening it). */
+  redraw() { if (this.rendered) this.render(); }
   step(i, n, label) {
     if (A.inCombat(this.actor)) throw new Error(`Combat started; stopped after ${i} of ${n} steps.`);
     this.ui.progress = { i: i + 1, n, label, pct: Math.round((100 * i) / n) };
     this.ui.status = `Moving ${i + 1}/${n}: ${label}`;
-    this.render();
+    this.redraw();
   }
 
   /* ================================================================ */
@@ -661,7 +687,6 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
   /* ================================================================ */
 
   static _gearUp() { this.openPreview('stash'); }
-  static _equipOnly() { this.openPreview('equip'); }
   openPreview(mode) {
     if (journal(this.actor) || supplyJournal(this.actor)) return ui.notifications.warn('Sort out the interrupted transfer first (Review).');
     this.ui.preview = { mode, choices: {}, leftStash: null, restock: this.prefs.restock };
@@ -678,6 +703,28 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static async _confirmGearUp() {
     const pv = this.ui.preview; if (!pv) return;
+    await this.runGearUp(pv);
+  }
+
+  /**
+   * 0.3.4 quick swap (token HUD): is this loadout safe to gear up without asking?
+   * Returns null, or the reason the window must open: something exists twice, a transfer was
+   * interrupted, or an item not in the loadout has no remembered Keep/Store choice yet.
+   */
+  quickCheck(loadoutId) {
+    const actor = this.actor; const l = this.loadouts.find((x) => x.id === loadoutId);
+    if (!l) return 'That loadout no longer exists.';
+    if (journal(actor) || supplyJournal(actor)) return 'An interrupted transfer needs Review first.';
+    const stashes = S.linkedStashes(actor); const prefs = this.prefs;
+    const leftStash = this.defaultStash(stashes);
+    const plan = M.planGearUp({ loadout: l, pool: S.itemPool(actor), mode: 'stash', choices: prefs.choices, leftStash, defaultChoice: prefs.defaultChoice });
+    if (plan.blocked) return `${plan.duplicate.map((e) => e.name).join(', ')} exists more than once.`;
+    const unknown = plan.leftovers.filter((x) => !x.forced && !((x.item.uid && prefs.choices[x.item.uid]) || prefs.choices[x.item.id]));
+    if (unknown.length) return `Keep or Store? ${unknown.map((x) => x.item.name).join(', ')}`;
+    return null;
+  }
+
+  async runGearUp(pv) {
     await this.guarded(async () => {
       const actor = this.actor; const stashes = S.linkedStashes(actor);
       // Make every item findable after it moves, and backfill UIDs into legacy entries.

@@ -1,13 +1,13 @@
 /**
- * CPR Loadout Manager 0.3.3 — entry point.
+ * CPR Loadout Manager 0.3.4 — entry point.
  * Settings, socket for GM-relayed art uploads, the "Loadout" sheet header button, the token right-click (HUD) button,
  * live refresh hooks.
  */
 import { MOD, supportProblem } from './adapter.js';
 import { setVersionGate, journal } from './native-transfer.js';
 import { supplyJournal } from './supplies.js';
-import { getLoadouts, needsMigration } from './store.js';
-import { openLoadout, refreshFor, refreshAll } from './app.js';
+import { getLoadouts, needsMigration, getPrefs } from './store.js';
+import { openLoadout, refreshFor, refreshAll, quickGearUp } from './app.js';
 import { onSocket, SOCKET } from './art.js';
 
 Hooks.once('init', () => {
@@ -57,6 +57,8 @@ Hooks.on('updateActor', (actor) => refreshFor(actor.id));
 for (const h of ['createCombat', 'updateCombat', 'deleteCombat', 'createCombatant', 'deleteCombatant']) Hooks.on(h, () => refreshAll());
 
 // Token right-click (Token HUD): a Loadout button in the right column. V13 passes an HTMLElement, V12 a jQuery object.
+// 0.3.4: hovering it lists the character's loadouts; clicking one gears up right away (quickGearUp).
+// Clicking the vest itself opens the window.
 Hooks.on('renderTokenHUD', (hud, html) => {
   try {
     if (supportProblem() || !game.settings.get(MOD, 'showTokenButton')) return;
@@ -65,13 +67,24 @@ Hooks.on('renderTokenHUD', (hud, html) => {
     const root = html instanceof HTMLElement ? html : html?.[0];
     const col = root?.querySelector('.col.right');
     if (!col || col.querySelector('.cprlm-hud')) return;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'control-icon cprlm-hud';
-    btn.dataset.tooltip = 'Loadout';
-    btn.setAttribute('aria-label', 'Open Loadout');
-    btn.innerHTML = '<i class="fas fa-vest"></i>';
-    btn.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); openLoadout(actor); });
-    col.append(btn);
+    const esc = (t) => foundry.utils.escapeHTML?.(String(t)) ?? String(t).replace(/[&<>"']/g, '');
+    const loadouts = getLoadouts(actor); const worn = getPrefs(actor).worn?.id;
+    const wrap = document.createElement('div');
+    wrap.className = 'control-icon cprlm-hud';
+    if (!loadouts.length) wrap.dataset.tooltip = 'Loadout';
+    wrap.setAttribute('role', 'button'); wrap.setAttribute('aria-label', 'Open Loadout'); wrap.tabIndex = 0;
+    wrap.innerHTML = `<i class="fas fa-vest"></i>${loadouts.length ? `<div class="cprlm-hud-swap" role="menu"><div class="hd">Gear up</div>${loadouts.map((l) => {
+      const art = l.art?.token || l.art?.portrait;
+      return `<button type="button" role="menuitem" class="${l.id === worn ? 'worn' : ''}" data-id="${esc(l.id)}">${art ? `<img src="${esc(art)}" alt="">` : '<span class="ph"></span>'}<span>${esc(l.name)}</span>${l.id === worn ? '<i class="fas fa-check"></i>' : ''}</button>`;
+    }).join('')}<div class="ft">Click the vest to open the window</div></div>` : ''}`;
+    wrap.addEventListener('click', (ev) => {
+      ev.preventDefault(); ev.stopPropagation();
+      const pick = ev.target.closest('.cprlm-hud-swap button[data-id]');
+      if (pick) { hud.close?.() ?? hud.clear?.(); quickGearUp(actor, pick.dataset.id); return; }
+      if (ev.target.closest('.cprlm-hud-swap')) return;
+      openLoadout(actor);
+    });
+    wrap.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') openLoadout(actor); });
+    col.append(wrap);
   } catch (e) { console.warn(`[${MOD}] token HUD button`, e); }
 });

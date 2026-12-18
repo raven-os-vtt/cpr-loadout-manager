@@ -69,3 +69,10 @@ Run on the **V13 test install** (`C:\FoundryV13Test`, http://localhost:30013), n
 - [ ] Right-click a drug stack in Inventory: Open item sheet and Carry only.
 - [ ] With a few yellow notes showing, press SET LOADOUT: caption says it matches; the shield (or any carried extra) is now in the loadout; nothing moved. Undo puts the loadout back.
 - [ ] Right-click a loadout tab: Rename, Duplicate, Delete (asks first) all work; no gear moves.
+
+## 12. 0.3.4 token quick swap
+- [ ] Right-click Ivars's token, hover the vest: the list shows his loadouts with art; the worn one has a check.
+- [ ] Pick a loadout whose leftovers you've chosen Keep/Store for before: it gears up without opening the window; counts on Ivars and the Stash add up; the notice says what moved.
+- [ ] Pick one with a new leftover item: the window opens on that loadout with the preview, nothing has moved yet.
+- [ ] Click the vest itself: the window opens. In combat: a lock warning, nothing moves.
+- [ ] As a player (Peon Claude, owning a test character): the hover list works for their own token only.
