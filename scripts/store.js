@@ -1,9 +1,9 @@
 /**
- * CPR Loadout Manager 0.3.0 — reading and writing actor flags.
+ * CPR Loadout Manager 0.3.1 — reading and writing actor flags.
  * New keys only; the 0.2.x keys are read for migration and never changed, so rolling back
  * to 0.2.3 still finds its own data.
  */
-import { NS, KEYS, managedItems } from './adapter.js';
+import { NS, KEYS, managedItems, slotOf } from './adapter.js';
 import { migratePreset, SCHEMA } from './model.js';
 import { roots, uidOf } from './native-transfer.js';
 
@@ -59,7 +59,7 @@ export async function ensureUIDs(actors) {
   for (const actor of actors) {
     const patches = [];
     for (const item of roots(actor)) {
-      if (uidOf(item)) continue;
+      if (uidOf(item) || !slotOf(item)) continue; // stacks of gear/clothing don't need one
       let uid; do { uid = `cpr-lo-${foundry.utils.randomID()}`; } while (used.has(uid));
       used.add(uid); patches.push({ _id: item.id, [`flags.${NS}.cprLoadoutUID`]: uid });
     }
@@ -69,6 +69,6 @@ export async function ensureUIDs(actors) {
 
 /* ---------------- Per-character preferences ---------------- */
 
-const PREF_DEFAULTS = { selected: null, choices: {}, defaultChoice: 'store', leftStash: null, supplyStash: null, restock: true, applyArt: true };
+const PREF_DEFAULTS = { worn: null, selected: null, choices: {}, defaultChoice: 'store', leftStash: null, supplyStash: null, restock: true, applyArt: true };
 export const getPrefs = (actor) => ({ ...PREF_DEFAULTS, ...clone(actor.getFlag(NS, KEYS.prefs) ?? {}) });
 export async function setPrefs(actor, patch) { await actor.setFlag(NS, KEYS.prefs, { ...getPrefs(actor), ...patch }); }

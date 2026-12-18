@@ -1,5 +1,5 @@
 /**
- * CPR Loadout Manager 0.3.0 — the only file that knows RED's data layout,
+ * CPR Loadout Manager 0.3.1 — the only file that knows RED's data layout,
  * Foundry-version differences and other modules. Porting to V13 / RED 0.93 should touch this file.
  * Field names verified against RED-Core 0.92.4 and 0.93.2 (2026-12-18): the fields used here are identical.
  * The one RED difference that matters (install-tree flag location) is handled in native-transfer.js / supplies.js.
@@ -46,6 +46,8 @@ export function slotOf(item) {
   if (item?.type === 'weapon') return 'weapon';
   if (item?.type === 'armor') return s.isShield ? 'shield' : s.isHeadLocation && !s.isBodyLocation ? 'armorHead' : 'armorBody';
   if (item?.type === 'clothing') return CLOTHING_SLOT[s.type] ?? 'jacket';
+  // Single gear items (Agent, radio, backpack) can be in a loadout; stacks of gear stay supplies.
+  if (item?.type === 'gear') return Number(s.amount ?? 1) <= 1 ? 'gear' : null;
   return null;
 }
 
@@ -66,7 +68,7 @@ export function armorSP(item) {
   return { head: s.isHeadLocation ? (s.headLocation?.sp ?? 0) - (s.headLocation?.ablation ?? 0) : null, body: s.isBodyLocation ? (s.bodyLocation?.sp ?? 0) - (s.bodyLocation?.ablation ?? 0) : null };
 }
 
-/** Normalized item for model.js. Only root weapons / armor / clothing (not installed in anything). */
+/** Normalized item for model.js. Only root weapons / armor / clothing / single gear (not installed in anything). */
 export function normalize(item, where) {
   return {
     id: item.id, uid: uidOf(item), name: item.name, type: item.type, img: item.img,
@@ -74,7 +76,21 @@ export function normalize(item, where) {
     concealable: concealableOf(item), concealed: concealedOf(item), where,
   };
 }
-export const managedItems = (actor, where) => roots(actor).map((i) => normalize(i, where));
+export const managedItems = (actor, where) => roots(actor).filter((i) => slotOf(i)).map((i) => normalize(i, where));
+
+/** Physical item types listed in the Inventory panel. Installed items (upgrades in a gun, programs in a deck) are left out. */
+export const INVENTORY_TYPES = ['weapon', 'armor', 'clothing', 'gear', 'ammo', 'drug', 'cyberdeck', 'itemUpgrade'];
+const installedSomewhere = (actor, item) => !!item.system?.isInstalled || actor.items.some((o) => o.id !== item.id && (o.system?.installedItems?.list ?? []).includes(item.id));
+export function inventoryItems(actor) {
+  return actor.items
+    .filter((i) => INVENTORY_TYPES.includes(i.type) && !installedSomewhere(actor, i))
+    .filter((i) => !(i.system?.amount !== undefined && Number(i.system.amount) === 0 && i.type === 'ammo'))
+    .map((i) => ({
+      id: i.id, name: i.name, type: i.type, img: i.img, uuid: i.uuid, st: i.system?.equipped ?? 'carried',
+      amount: i.system?.amount !== undefined ? Number(i.system.amount) : null,
+      key: SUPPLY_TYPES.includes(i.type) ? supplyKey(i.type, i.name) : null,
+    }));
+}
 
 /** Supply stacks: ammo / gear / drug items with an amount. Includes stacks also loaded in a weapon (amount = loose rounds). */
 export function normalizeStack(item, where) {

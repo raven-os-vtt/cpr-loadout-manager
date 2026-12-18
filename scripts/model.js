@@ -1,5 +1,5 @@
 /**
- * CPR Loadout Manager 0.3.0 — pure loadout logic.
+ * CPR Loadout Manager 0.3.1 — pure loadout logic.
  * No Foundry globals in this file, so it can be tested in node (tests/model.test.mjs).
  *
  * A "normalized item" (built by adapter.normalize) looks like:
@@ -16,6 +16,7 @@ export const SLOT_LABEL = {
   armorBody: 'Armor · Body', jacket: 'Jacket', top: 'Top',
   bottoms: 'Bottoms', footwear: 'Footwear',
   jewelry: 'Jewelry',
+  gear: 'Gear',
 };
 
 /** Paper-doll layout: [slot, position]. Jewelry has two positions; weapons are listed separately. */
@@ -27,7 +28,9 @@ export const GROUPS = [
   { label: 'Accessories', slots: [['jewelry', 0], ['jewelry', 1]] },
 ];
 
-export const SLOT_CAPACITY = { weapon: Infinity, jewelry: 2 };
+/** Slots that hold a list (appended) rather than fixed positions. */
+export const LIST_SLOTS = ['weapon', 'gear'];
+export const SLOT_CAPACITY = { weapon: Infinity, gear: Infinity, jewelry: 2 };
 export const capacityOf = (slot) => SLOT_CAPACITY[slot] ?? 1;
 
 /** Stackable item types that can be tracked as Supplies. Clothing stacks are not supplies. */
@@ -38,7 +41,7 @@ export const splitKey = (key) => { const i = key.indexOf('|'); return { type: ke
 const rid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 
 /** Fallback slot when only the item type is known (migrated entry whose item is gone). */
-export const fallbackSlot = (type) => ({ weapon: 'weapon', armor: 'armorBody', clothing: 'jacket' })[type] ?? 'jacket';
+export const fallbackSlot = (type) => ({ weapon: 'weapon', armor: 'armorBody', clothing: 'jacket', gear: 'gear' })[type] ?? 'jacket';
 
 /* ------------------------------------------------------------------ */
 /* Schema                                                              */
@@ -125,7 +128,7 @@ const clone = (x) => JSON.parse(JSON.stringify(x));
 export function setSlot(loadout, slot, pos, item, st = 'equipped') {
   const next = clone(loadout);
   const without = next.entries.filter((e) => !(e.uid && e.uid === item.uid) && !(e.id === item.id && e.name === item.name && e.type === item.type));
-  if (slot === 'weapon') { next.entries = [...without, entryFromItem(item, item.st === 'equipped' ? 'equipped' : st)]; return next; }
+  if (LIST_SLOTS.includes(slot)) { next.entries = [...without, entryFromItem(item, item.st === 'equipped' ? 'equipped' : st)]; return next; }
   const old = without.filter((e) => e.slot === slot)[pos];
   const entry = { ...entryFromItem(item, st), slot };
   if (old) next.entries = without.map((e) => (e === old ? entry : e));
@@ -161,10 +164,13 @@ export function toggleConcealed(loadout, key) {
   return next;
 }
 
-/** "Copy what I'm wearing": every managed item on the character, keeping art and supplies. */
+/**
+ * "Copy what I'm wearing": every managed item on the character, keeping art and supplies.
+ * Gear counts only when Equipped (an Agent, a backpack); carried gear like a flashlight stays out.
+ */
 export function fromCurrent(loadout, charItems) {
   const next = clone(loadout);
-  next.entries = charItems.filter((i) => i.slot && i.st !== 'owned').map((i) => entryFromItem(i, i.st));
+  next.entries = charItems.filter((i) => i.slot && i.st !== 'owned' && (i.slot !== 'gear' || i.st === 'equipped')).map((i) => entryFromItem(i, i.st));
   return next;
 }
 
@@ -183,6 +189,13 @@ export function setTarget(loadout, key, value) {
   if (value === null || value <= 0) delete next.supplies[key];
   else next.supplies[key] = Math.max(1, Math.floor(value));
   return next;
+}
+
+/** − / + on a tracked row: never below 1 (untracking is its own × button). */
+export function stepTarget(loadout, key, step) {
+  const now = loadout?.supplies?.[key];
+  if (now === undefined) return loadout;
+  return setTarget(loadout, key, Math.max(1, now + Number(step || 0)));
 }
 
 /* ------------------------------------------------------------------ */
@@ -210,7 +223,8 @@ export function planGearUp({ loadout, pool, mode, choices = {}, leftStash = null
   const usedIds = new Set(ok.map((r) => r.item.id));
 
   const leftovers = pool
-    .filter((i) => i.where === 'char' && i.slot && !usedIds.has(i.id))
+    // Gear outside the loadout is never offered for storing: only what the loadout lists is touched.
+    .filter((i) => i.where === 'char' && i.slot && i.slot !== 'gear' && !usedIds.has(i.id))
     .map((item) => {
       const stack = Number(item.amount ?? 1) > 1;
       // Choices may be keyed by UID or (before a UID was assigned) by item id.
@@ -301,15 +315,69 @@ export function supplyRows(targets = {}, stacks) {
 }
 
 /** Untracked supply stacks anywhere (character or Stashes), for "+ Add supply". */
-export function addableSupplies(targets = {}, stacks, stashNames = {}) {
+export function addableSupplies(targets = {}, stacks, stashNames = {}, excludeKeys = new Set()) {
   const totals = supplyTotals(stacks);
   return Object.values(totals)
-    .filter((t) => targets[t.key] === undefined && !(t.type === 'ammo' && t.char))
+    .filter((t) => targets[t.key] === undefined && !excludeKeys.has(t.key) && !(t.type === 'ammo' && t.char))
     .map((t) => ({
       key: t.key, name: t.name, type: t.type,
       where: [t.char ? `${t.char} on you` : null, ...Object.entries(stashNames).filter(([id]) => t[id]).map(([id, n]) => `${t[id]} in ${n}`)].filter(Boolean).join(', ') || 'none left',
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/* ------------------------------------------------------------------ */
+/* Worn loadout: what changed since it was geared up                   */
+/* ------------------------------------------------------------------ */
+
+const ST_LABEL = { equipped: 'Equipped', carried: 'Carried', owned: 'Owned' };
+
+/**
+ * Compare a loadout with what the character actually has on.
+ * Returns { changes: [{ name, text }], count }. Pure; `stashName(id)` formats Stash names.
+ * Counted: loadout items not on the character, a different Equipped/Carried state, a different
+ * concealment, and weapons/armor/clothing Equipped on the character that the loadout doesn't list.
+ * Gear the loadout doesn't list is ignored (characters carry lots of it).
+ */
+export function wornDiff(loadout, pool, stashName = (id) => id) {
+  const changes = [];
+  const res = resolveAll(loadout, pool);
+  for (const r of res) {
+    const e = r.entry;
+    if (r.status === 'missing') { changes.push({ name: e.name, text: 'missing' }); continue; }
+    if (r.status === 'duplicate') { changes.push({ name: e.name, text: 'exists more than once' }); continue; }
+    const it = r.item;
+    if (it.where !== 'char') { changes.push({ name: e.name, text: `in ${stashName(it.where)}` }); continue; }
+    const want = e.st === 'equipped' ? 'equipped' : 'carried';
+    if (it.st !== want) { changes.push({ name: e.name, text: `${ST_LABEL[it.st] ?? it.st}, loadout says ${ST_LABEL[want]}` }); continue; }
+    if (it.concealable && want === 'carried' && !!it.concealed !== !!e.concealed) changes.push({ name: e.name, text: e.concealed ? 'visible, loadout says concealed' : 'concealed, loadout says visible' });
+  }
+  const used = new Set(res.filter((r) => r.item).map((r) => r.item.id));
+  for (const i of pool) {
+    if (i.where !== 'char' || !i.slot || i.slot === 'gear' || used.has(i.id) || i.st !== 'equipped') continue;
+    changes.push({ name: i.name, text: 'Equipped, not in this loadout' });
+  }
+  return { changes, count: changes.length };
+}
+
+/* ------------------------------------------------------------------ */
+/* Inventory panel                                                     */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Group what's on the character that the window doesn't already show.
+ * items: [{ id, name, type, st, amount, key }]; shownIds: item ids shown in slots/weapons/gear;
+ * trackedKeys: supply keys shown in Supplies.
+ */
+export function inventoryGroups(items, shownIds = new Set(), trackedKeys = new Set()) {
+  const order = ['equipped', 'carried', 'owned'];
+  const label = { equipped: 'Equipped', carried: 'Carried', owned: 'Owned · not on you' };
+  const groups = Object.fromEntries(order.map((k) => [k, []]));
+  for (const i of items) {
+    if (shownIds.has(i.id) || (i.key && trackedKeys.has(i.key))) continue;
+    groups[order.includes(i.st) ? i.st : 'carried'].push(i);
+  }
+  return order.filter((k) => groups[k].length).map((k) => ({ st: k, label: label[k], items: groups[k].sort((a, b) => a.name.localeCompare(b.name)) }));
 }
 
 export const _test = { sum };

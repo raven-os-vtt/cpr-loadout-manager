@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.1 (2026-12-18) — feedback round 7
+- **Right-click** a slot, weapon or gear row. *Now* (moves real gear): Unequip and keep Carried, Equip, Store in a Stash, Get from a Stash and equip, Swap for… / Equip from…. *Loadout* (saved plan only): Change in loadout…, Set Equipped/Carried, Remove from loadout.
+- **Worn loadout:** the last loadout geared up gets a green ring on its tab, and the top bar shows `WEARING <name> · n changes`; click it for the list.
+- **Tab thumbnails** from each loadout's token (or portrait) art.
+- **Gear in loadouts:** a Gear list under Accessories for single gear items (Agent, radio, backpack). The transfer engine now moves single gear items; stacks of gear stay supplies. Gear not in a loadout is never offered for storing.
+- **Inventory panel** (collapsible): everything on the character not shown above, grouped Equipped / Carried / Owned.
+- **Stash panel** from the STASH button: linked Stashes with ★ default (leftovers and supplies), Open, × unlink, + Link, and the way into the transfer view.
+- **Supplies:** × untracks (nothing moves); − stops at 1.
+- **Edit mode:** the footer shows only the editing controls; the left column scrolls instead of spilling into the footer.
+- **Token right-click (Token HUD):** a Loadout button (world setting, on by default).
+
 ## 0.3.0 (2026-12-18) — UX rebuild, V13 target
 - **Targets Foundry V13 13.351 + RED 0.93.2**; still runs on V12.343 + RED 0.92.4. Includes the 0.2.3-beta.v13.2 install-tree fix, the V13 sheet-header menu entry, and the same fix in supply moves.
 - New ApplicationV2 + Handlebars window in a neon HUD style (paper-doll layout). Replaces the V1 Dialog; no jQuery.

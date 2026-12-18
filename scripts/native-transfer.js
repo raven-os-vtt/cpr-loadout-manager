@@ -26,7 +26,9 @@ const stat=item=>({name:item.name,type:item.type,mag:copy(item.system?.magazine?
   modifiers:copy(item.system?.modifiers??null),effects:effectSnapshot(item)});
 const key=item=>JSON.stringify(stat(item));
 const assert=(ok,msg)=>{if(!ok)throw new Error(msg);};
-const isRoot=(owner,item)=>item && item.parent?.id===owner.id && ['weapon','armor','clothing'].includes(item.type) && !item.system?.isInstalled && !item.system?.core && !owner.items.some(other=>other.id!==item.id&&refsOf(other).includes(item.id));
+// 0.3.1: single gear items (Agent, radio, backpack) move too. RED 0.93 gear has the same container/equippable schema as clothing.
+const ROOT_TYPES=['weapon','armor','clothing','gear'];
+const isRoot=(owner,item)=>item && item.parent?.id===owner.id && ROOT_TYPES.includes(item.type) && !item.system?.isInstalled && !item.system?.core && !owner.items.some(other=>other.id!==item.id&&refsOf(other).includes(item.id));
 export const roots=owner=>owner?.items?.filter(item=>isRoot(owner,item))??[];
 export const journal=actor=>actor.getFlag(NS,TX_KEY)??null;
 const get=actorId=>game.actors.get(actorId);
@@ -81,8 +83,8 @@ export async function transferRoot(character,stash,{from,itemId}){
   assert(!journal(character),'Unfinished native transfer detected. Open Recovery before further transfers.');
   const source=from==='character'?character:stash, destination=source===character?stash:character;
   const item=source.items.get(itemId);
-  assert(isRoot(source,item),`Select a non-installed weapon, armor, or clothing item on ${source.name}.`);
-  assert(item.type!=='clothing'||Number(item.system?.amount??1)===1,'Stacked clothing is not supported in the v0.2 beta.');
+  assert(isRoot(source,item),`Select a non-installed weapon, armor, clothing or gear item on ${source.name}.`);
+  assert(!['clothing','gear'].includes(item.type)||Number(item.system?.amount??1)===1,`${item.name} is a stack of ${item.system?.amount}. Stacks move as supplies, not as loadout items.`);
   assert(!item.getFlag('world','cprLoadoutSealedBundleV1'), 'Old sealed packages cannot be transferred by the native engine.');
   assert(typeof item.createInstalledObjectData==='function','RED installed-equipment serialization is not available.');
   const kids=installedTree(item,source);

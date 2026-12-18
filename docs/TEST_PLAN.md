@@ -42,3 +42,16 @@ Run on the **V13 test install** (`C:\FoundryV13Test`, http://localhost:30013), n
 
 ## 8. Weight (optional)
 - [ ] With MMuton's weight module active: the LOAD bar matches its Gear-tab bar; the preview shows "Load after"; going over only warns. Turn the module off: the readout disappears, nothing breaks.
+
+## 9. 0.3.1 additions
+- [ ] Right-click a character token: the HUD shows a vest button; it opens the Loadout window. Not shown on non-character tokens.
+- [ ] Right-click the helmet slot: Unequip · keep Carried → the sheet shows Carried; the top bar says `WEARING … · 1 change`. The loadout still lists it as Equipped.
+- [ ] Right-click → Store in LAB Apartment, then right-click → Get from LAB Apartment and equip. Count items on both actors before and after: unchanged.
+- [ ] Swap for… a second helmet from a Stash: it's fetched and equipped; the old one becomes Carried.
+- [ ] Loadout section: Change in loadout…, Set Carried in loadout, Remove from loadout change only the saved plan (no items move).
+- [ ] Edit → + Add gear: add an Agent and a radio from a Stash. Gear up fetches the radio; a flashlight on the character isn't offered for storing.
+- [ ] A stack of gear (e.g. 4 flares) isn't offered as loadout gear and can't be moved by the engine.
+- [ ] Inventory panel lists what isn't shown above; tracked supplies and loadout items aren't repeated.
+- [ ] STASH panel: ★ changes the default (the Supplies dropdown follows); + Link and × work; unlinking moves nothing.
+- [ ] Supplies: × untracks without moving anything; − is disabled at 1.
+- [ ] Edit mode with a long weapon list: the left column scrolls, the footer stays tidy.

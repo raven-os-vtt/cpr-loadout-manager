@@ -1,5 +1,5 @@
 /**
- * CPR Loadout Manager 0.3.0 — journaled supply moves (partial stacks of ammo / gear / drugs).
+ * CPR Loadout Manager 0.3.1 — journaled supply moves (partial stacks of ammo / gear / drugs).
  *
  * Rules:
  *  - Stacks are never deleted: a loaded weapon can reference the same ammo item, and RED keeps
