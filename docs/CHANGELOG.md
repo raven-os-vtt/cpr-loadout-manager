@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.3 (2026-12-18) — feedback round 9
+- **SET LOADOUT** (footer): saves what the character has on now, as it is, into the selected loadout (art and supplies kept). Enabled whenever the saved loadout differs from what is on (including carried extras the gear-up notes ignore). Covers "confirm all → Carried" notes and adding items like a carried shield. **Undo** appears in the status line.
+- **Owned → Carried:** inventory items in RED's Owned state get a `Carry` button, the Owned group gets `Carry all`, and right-click offers `Carry (on you, not equipped)`. Any inventory row can be right-clicked (stacks get a short menu).
+- **Right-click a loadout tab:** Rename…, Duplicate, Delete….
+- Weapon and gear rows put notes on their own line, so long names and "On <name>" don't wrap.
+- Inventory header no longer says "not shown elsewhere".
+
 ## 0.3.2 (2026-12-18) — live view, feedback round 8
 - **Live view (decided: "one live view + overlay").** Outside Edit, the window shows what the character has on now: equipping or unequipping on the sheet or by right-click shows at once. The selected loadout is an overlay: yellow `→ … on gear up` notes, and dashed rows for loadout items not on the character yet. The caption says `n changes on gear up` or `Matches what <name> has on`. Edit still shows and edits the saved plan. The SP readout is live outside Edit.
 - **Worn gear** shows gear Equipped now; `+ Add from inventory` equips gear (fetching from a Stash if needed). Unequipped gear moves to Inventory.

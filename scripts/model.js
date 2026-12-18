@@ -1,5 +1,5 @@
 /**
- * CPR Loadout Manager 0.3.2 — pure loadout logic.
+ * CPR Loadout Manager 0.3.3 — pure loadout logic.
  * No Foundry globals in this file, so it can be tested in node (tests/model.test.mjs).
  *
  * A "normalized item" (built by adapter.normalize) looks like:
@@ -360,6 +360,15 @@ export function wornDiff(loadout, pool, stashName = (id) => id) {
   return { changes, count: changes.length };
 }
 
+/**
+ * True when "SET LOADOUT" would change the saved loadout: its items, Equipped/Carried states or
+ * concealment differ from what's on the character now (carried extras like a shield count too).
+ */
+export function planDiffersFromCurrent(loadout, charItems) {
+  const sig = (es) => es.map((e) => `${e.uid || e.id}|${e.st}|${e.concealed ? 1 : 0}`).sort().join('\n');
+  return sig(loadout?.entries ?? []) !== sig(fromCurrent(loadout ?? { entries: [] }, charItems).entries);
+}
+
 /* ------------------------------------------------------------------ */
 /* Inventory panel                                                     */
 /* ------------------------------------------------------------------ */
@@ -377,7 +386,7 @@ export function inventoryGroups(items, shownIds = new Set(), trackedKeys = new S
     if (shownIds.has(i.id) || (i.key && trackedKeys.has(i.key))) continue;
     groups[order.includes(i.st) ? i.st : 'carried'].push(i);
   }
-  return order.filter((k) => groups[k].length).map((k) => ({ st: k, label: label[k], items: groups[k].sort((a, b) => a.name.localeCompare(b.name)) }));
+  return order.filter((k) => groups[k].length).map((k) => ({ st: k, label: label[k], owned: k === 'owned', items: groups[k].sort((a, b) => a.name.localeCompare(b.name)) }));
 }
 
 export const _test = { sum };

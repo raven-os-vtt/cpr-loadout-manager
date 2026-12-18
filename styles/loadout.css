@@ -1,4 +1,4 @@
-/* CPR Loadout Manager 0.3.2 — neon HUD skin. Everything is scoped to .cprlm3 (this window only). */
+/* CPR Loadout Manager 0.3.3 — neon HUD skin. Everything is scoped to .cprlm3 (this window only). */
 @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap');
 
 .cprlm3 {
@@ -227,6 +227,7 @@
 .cprlm-ctx button:hover:not(:disabled) { background: var(--red-deep); }
 .cprlm-ctx button.cyan { color: var(--cyan); }
 .cprlm-ctx button.purple { color: #d9c2ff; }
+.cprlm-ctx button.bad { color: #ff8a95; }
 .cprlm-ctx .sec { padding: 6px 8px 2px; font: 700 10px var(--head); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
 .cprlm-ctx .sec + button { margin-top: 0; }
 .cprlm-ctx button:disabled { color: var(--dim); cursor: default; }
@@ -246,6 +247,19 @@
 .cprlm-supplies .cprlm-hdrow { border-bottom: 1px solid var(--red-dim); }
 /* right-click menu: Foundry's button style centres text; keep it left */
 .cprlm-ctx button { display: flex; align-items: center; justify-content: flex-start; text-align: left; }
+
+/* 0.3.3 */
+.cprlm-carried .main { flex-direction: column !important; align-items: stretch !important; justify-content: center; gap: 2px; min-width: 0; }
+.cprlm-carried .main .top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
+.cprlm-carried .main .top .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cprlm-carried .main .top .where { flex: none; }
+.cprlm-carried .main .over { max-width: 100%; }
+.cprlm-inv .grp { display: flex; align-items: center; justify-content: space-between; }
+.cprlm-invline { display: flex; align-items: center; gap: 4px; }
+.cprlm-invline .cprlm-invrow { flex: 1; min-width: 0; }
+.cprlm-btn.set { border-color: var(--cyan-dim); color: var(--cyan); }
+.cprlm-btn.set:hover:not(:disabled) { border-color: var(--cyan); box-shadow: inset 0 0 12px rgba(94, 246, 255, .3); }
+.cprlm-status .cprlm-mini { margin-left: 6px; color: var(--cyan); border-color: var(--cyan-dim); }
 
 @keyframes cprlm-flick { 0%, 92%, 100% { opacity: 1; } 94% { opacity: .55; } 96% { opacity: .9; } }
 @media (prefers-reduced-motion: reduce) { .cprlm-logo { animation: none; } .cprlm-progress span { transition: none; } }

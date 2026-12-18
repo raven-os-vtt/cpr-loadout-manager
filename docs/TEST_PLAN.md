@@ -63,3 +63,9 @@ Run on the **V13 test install** (`C:\FoundryV13Test`, http://localhost:30013), n
 - [ ] Edit shows the saved plan; Done returns to the live view.
 - [ ] STASH → + Link lists only Stash-type containers the character's player owns.
 - [ ] Supplies and Inventory fold open and closed.
+
+## 11. 0.3.3
+- [ ] Inventory → Owned: `Carry` on one item, then `Carry all`. The sheet shows them Carried; amounts don't change.
+- [ ] Right-click a drug stack in Inventory: Open item sheet and Carry only.
+- [ ] With a few yellow notes showing, press SET LOADOUT: caption says it matches; the shield (or any carried extra) is now in the loadout; nothing moved. Undo puts the loadout back.
+- [ ] Right-click a loadout tab: Rename, Duplicate, Delete (asks first) all work; no gear moves.
