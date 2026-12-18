@@ -60,7 +60,7 @@ function permitted(actor,stash){
   assert(stash?.isOwner,`No ownership of stash.`);
   assert(stash.type==='container',`Linked storage must be a native RED Container Actor.`);
   assert(actor.id!==stash.id,`Cannot transfer to the same Actor.`);
-  assert(game.system?.id==='cyberpunk-red-core' && String(game.system.version).replace(/^v/i,'')==='0.92.4',`Only verified RED version 0.92.4 is supported.`);
+  assert(game.system?.id==='cyberpunk-red-core' && ['0.92.4','0.93.2'].includes(String(game.system.version).replace(/^v/i,'')),`Only verified RED versions 0.92.4 / 0.93.2 are supported.`);
 }
 async function identify(owner,uid,sourceId){
   let matches=owner.items.filter(x=>uidOf(x)===uid&&x.id!==sourceId);
@@ -87,7 +87,11 @@ export async function transferRoot(character,stash,{from,itemId}){
   let payload=copy(source.items.get(item.id).toObject());
   delete payload._id;
   payload.flags ??={};payload.flags.world ??={};payload.flags.world[UID_KEY]=uid;
-  if(kids.length) payload.flags.cprInstallTree=copy(item.createInstalledObjectData());
+  // RED 0.92.x reads the install tree from flags.cprInstallTree; RED 0.93.x moved it to
+  // flags['cyberpunk-red-core'].cprInstallTree. Clear any stale copy, then write the one this RED reads.
+  const sysNs=game.system.id, treeAtSys=String(game.system.version).replace(/^v/i,'').startsWith('0.93');
+  delete payload.flags.cprInstallTree; if(payload.flags[sysNs]) delete payload.flags[sysNs].cprInstallTree;
+  if(kids.length){const tree=copy(item.createInstalledObjectData()); if(treeAtSys) foundry.utils.setProperty(payload.flags,`${sysNs}.cprInstallTree`,tree); else payload.flags.cprInstallTree=tree;}
   // Track every source document that must disappear after commit. Spare ammo
   // stacks (amount > 0) are intentionally retained, just like RED's sheet.
   const deletionIds=[item.id,...kids.filter(x=>x.type!=='ammo'||Number(x.system?.amount??0)===0).map(x=>x.id)];

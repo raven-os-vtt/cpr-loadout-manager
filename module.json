@@ -1,8 +1,8 @@
 {
   "id": "cpr-loadout-manager",
-  "title": "Cyberpunk RED \u2014 Loadout & Equipment Manager",
-  "description": "Named loadouts and native Cyberpunk RED Stash transfers with RAVEN//OS visual styling. Transfers remain v0.2.2 beta; no Item Piles.",
-  "version": "0.2.3-beta",
+  "title": "Cyberpunk RED — Loadout & Equipment Manager",
+  "description": "Named loadouts and native Cyberpunk RED Stash transfers with RAVEN//OS visual styling. Transfers remain v0.2.2 beta; no Item Piles. V13 patch: Foundry 12/13, RED 0.92.4/0.93.2, AppV2 header control.",
+  "version": "0.2.3-beta.v13.2",
   "authors": [
     {
       "name": "Cyberpunk RED campaign custom module"
@@ -10,8 +10,8 @@
   ],
   "compatibility": {
     "minimum": "12",
-    "verified": "12",
-    "maximum": "12"
+    "verified": "13.351",
+    "maximum": "13"
   },
   "esmodules": [
     "scripts/main.js"
