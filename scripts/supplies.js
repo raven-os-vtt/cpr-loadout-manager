@@ -1,5 +1,5 @@
 /**
- * CPR Loadout Manager 0.3.1 — journaled supply moves (partial stacks of ammo / gear / drugs).
+ * CPR Loadout Manager 0.3.2 — journaled supply moves (partial stacks of ammo / gear / drugs).
  *
  * Rules:
  *  - Stacks are never deleted: a loaded weapon can reference the same ammo item, and RED keeps
@@ -9,7 +9,7 @@
  *    An interrupted move can be completed or rolled back from Recovery.
  */
 import { NS, supplyStacks } from './adapter.js';
-import { journal as transferJournal } from './native-transfer.js';
+import { journal as transferJournal, setFlagQuiet, unsetFlagQuiet } from './native-transfer.js';
 
 export const SUPPLY_TX = 'cprLoadoutSupplyTxV1';
 export const supplyJournal = (actor) => actor?.getFlag(NS, SUPPLY_TX) ?? null;
@@ -45,7 +45,7 @@ export async function moveSupply(character, stash, op) {
     dstBefore: target ? { id: target.id, amount: Number(target.system.amount) } : null,
     dstIdsBefore: dst.items.map((i) => i.id), createdId: null, started: Date.now(),
   };
-  await character.setFlag(NS, SUPPLY_TX, tx);
+  await setFlagQuiet(character, SUPPLY_TX, tx);
 
   // 1. Grow the destination.
   if (target) {
@@ -68,7 +68,7 @@ export async function moveSupply(character, stash, op) {
   const dstId = target?.id ?? tx.createdId;
   assert(amountOf(dst, dstId) === (tx.dstBefore?.amount ?? 0) + n, `${dst.name} didn't receive ${n} ${op.name}. Open Recovery.`);
   tx.phase = 'added';
-  await character.setFlag(NS, SUPPLY_TX, tx);
+  await setFlagQuiet(character, SUPPLY_TX, tx);
 
   // 2. Shrink the source, largest stack first. Never delete.
   let left = n; const updates = [];
@@ -80,7 +80,7 @@ export async function moveSupply(character, stash, op) {
   await src.updateEmbeddedDocuments('Item', updates);
   const after = srcStacks.reduce((t, i) => t + amountOf(src, i.id), 0);
   assert(after === total - n, `${src.name} didn't lose exactly ${n} ${op.name}. Open Recovery.`);
-  await character.unsetFlag(NS, SUPPLY_TX);
+  await unsetFlagQuiet(character, SUPPLY_TX);
   return { moved: n };
 }
 
@@ -113,11 +113,11 @@ export async function recoverSupply(character, { perform = null } = {}) {
   const desc = `${tx.name}: ${dst.name} gained ${added}, ${src.name} lost ${removed} (move was ${tx.n}).`;
 
   if (added === 0 && removed === 0) {
-    if (perform) await character.unsetFlag(NS, SUPPLY_TX);
+    if (perform) await unsetFlagQuiet(character, SUPPLY_TX);
     return { status: 'clear', message: `${desc} Nothing changed; safe to clear.` };
   }
   if (added === tx.n && removed === tx.n) {
-    if (perform) await character.unsetFlag(NS, SUPPLY_TX);
+    if (perform) await unsetFlagQuiet(character, SUPPLY_TX);
     return { status: 'complete', message: `${desc} The move finished; only the record is left.` };
   }
   if (added === tx.n && removed === 0) {
@@ -129,14 +129,14 @@ export async function recoverSupply(character, { perform = null } = {}) {
       }
       assert(left === 0, 'Not enough left in the source to finish; check by hand.');
       await src.updateEmbeddedDocuments('Item', updates);
-      await character.unsetFlag(NS, SUPPLY_TX);
+      await unsetFlagQuiet(character, SUPPLY_TX);
     } else if (perform === 'rollback') {
       await dst.updateEmbeddedDocuments('Item', [{ _id: dstId, 'system.amount': dstBefore }]);
-      await character.unsetFlag(NS, SUPPLY_TX);
+      await unsetFlagQuiet(character, SUPPLY_TX);
     }
     return { status: 'half', message: `${desc} Finish the move (take ${tx.n} from ${src.name}) or roll it back (remove ${tx.n} from ${dst.name}).` };
   }
   return { status: 'manual', message: `${desc} The amounts don't match a clean state. Fix the counts by hand, then clear the record.` };
 }
 
-export async function clearSupplyJournal(character) { await character.unsetFlag(NS, SUPPLY_TX); }
+export async function clearSupplyJournal(character) { await unsetFlagQuiet(character, SUPPLY_TX); }

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.2 (2026-12-18) — live view, feedback round 8
+- **Live view (decided: "one live view + overlay").** Outside Edit, the window shows what the character has on now: equipping or unequipping on the sheet or by right-click shows at once. The selected loadout is an overlay: yellow `→ … on gear up` notes, and dashed rows for loadout items not on the character yet. The caption says `n changes on gear up` or `Matches what <name> has on`. Edit still shows and edits the saved plan. The SP readout is live outside Edit.
+- **Worn gear** shows gear Equipped now; `+ Add from inventory` equips gear (fetching from a Stash if needed). Unequipped gear moves to Inventory.
+- **Concealed / Visible chip** changes the real weapon outside Edit; in Edit it sets the plan.
+- **Right-click** acts on the live item; new *Use this in <loadout>*; inventory rows (weapons, armor, clothing, single gear) are right-clickable too.
+- **Supplies and Inventory** are both collapsible, in the left column.
+- **Stash list:** + Link only offers RED containers of type Stash that the character's player owns.
+- **Speed:** the module's own bookkeeping writes (transfer and supply journals, loadouts, prefs, item IDs) no longer redraw open sheets. Measured on the V13 copy with Ivars's sheet open: 5 writes went from 6.3 s to 0.4 s.
+- Right-click menu text is left-aligned.
+
 ## 0.3.1 (2026-12-18) — feedback round 7
 - **Right-click** a slot, weapon or gear row. *Now* (moves real gear): Unequip and keep Carried, Equip, Store in a Stash, Get from a Stash and equip, Swap for… / Equip from…. *Loadout* (saved plan only): Change in loadout…, Set Equipped/Carried, Remove from loadout.
 - **Worn loadout:** the last loadout geared up gets a green ring on its tab, and the top bar shows `WEARING <name> · n changes`; click it for the list.

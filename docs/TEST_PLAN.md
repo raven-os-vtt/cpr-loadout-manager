@@ -55,3 +55,11 @@ Run on the **V13 test install** (`C:\FoundryV13Test`, http://localhost:30013), n
 - [ ] STASH panel: ★ changes the default (the Supplies dropdown follows); + Link and × work; unlinking moves nothing.
 - [ ] Supplies: × untracks without moving anything; − is disabled at 1.
 - [ ] Edit mode with a long weapon list: the left column scrolls, the footer stays tidy.
+
+## 10. 0.3.2 live view
+- [ ] With the RED sheet open next to the window: right-click a carried weapon → Draw. It moves to Weapons · equipped in the window at once, with `→ Carried on gear up` if the loadout has it Carried. It feels quick (no multi-second wait).
+- [ ] Unequip the Agent on the sheet: it leaves Worn gear and shows in Inventory. `+ Add from inventory` puts it back on.
+- [ ] Select another loadout tab: the yellow notes and dashed rows show what gear up would change; the caption counts them. Gear up: the notes disappear and the caption says it matches.
+- [ ] Edit shows the saved plan; Done returns to the live view.
+- [ ] STASH → + Link lists only Stash-type containers the character's player owns.
+- [ ] Supplies and Inventory fold open and closed.

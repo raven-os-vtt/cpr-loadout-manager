@@ -1,11 +1,11 @@
 /**
- * CPR Loadout Manager 0.3.1 — reading and writing actor flags.
+ * CPR Loadout Manager 0.3.2 — reading and writing actor flags.
  * New keys only; the 0.2.x keys are read for migration and never changed, so rolling back
  * to 0.2.3 still finds its own data.
  */
 import { NS, KEYS, managedItems, slotOf } from './adapter.js';
 import { migratePreset, SCHEMA } from './model.js';
-import { roots, uidOf } from './native-transfer.js';
+import { roots, uidOf, setFlagQuiet } from './native-transfer.js';
 
 const clone = (x) => foundry.utils.deepClone(x);
 
@@ -21,8 +21,20 @@ export function stashIds(actor) {
   return legacy ? [legacy] : [];
 }
 export const linkedStashes = (actor) => stashIds(actor).map((id) => game.actors.get(id)).filter(isStash);
-export async function setStashIds(actor, ids) { await actor.setFlag(NS, KEYS.stashes, [...new Set(ids)]); }
-export const eligibleStashes = () => game.actors.contents.filter(isStash).sort((a, b) => a.name.localeCompare(b.name));
+export async function setStashIds(actor, ids) { await setFlagQuiet(actor, KEYS.stashes, [...new Set(ids)]); }
+/**
+ * Stashes this character can link (0.3.2): RED containers marked as Stash type that the character's own
+ * player(s) own. A GM sees the same list a player would. A character with no player owner (GM-run)
+ * falls back to Stash-type containers the current user owns.
+ */
+export const containerType = (a) => a?.flags?.['cyberpunk-red-core']?.['container-type'] ?? null;
+export function eligibleStashes(actor) {
+  const players = actor ? game.users.filter((u) => !u.isGM && actor.testUserPermission(u, 'OWNER')) : [];
+  const canUse = (s) => (players.length ? players.some((u) => s.testUserPermission(u, 'OWNER')) : s.isOwner);
+  return game.actors.contents
+    .filter((s) => s.type === 'container' && containerType(s) === 'stash' && canUse(s) && (s.isOwner || game.user.isGM))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
 
 /* ---------------- Loadouts ---------------- */
 
@@ -50,7 +62,7 @@ export const needsMigration = (actor) => !Array.isArray(actor.getFlag(NS, KEYS.l
 
 export async function saveLoadouts(actor, loadouts) {
   for (const l of loadouts) { l.version = SCHEMA; l.updated = Date.now(); }
-  await actor.setFlag(NS, KEYS.loadouts, loadouts);
+  await setFlagQuiet(actor, KEYS.loadouts, loadouts);
 }
 
 /** Give every item a loadout refers to a stable UID, so it can be found after it moves. */
@@ -63,7 +75,7 @@ export async function ensureUIDs(actors) {
       let uid; do { uid = `cpr-lo-${foundry.utils.randomID()}`; } while (used.has(uid));
       used.add(uid); patches.push({ _id: item.id, [`flags.${NS}.cprLoadoutUID`]: uid });
     }
-    if (patches.length && actor.isOwner) await actor.updateEmbeddedDocuments('Item', patches);
+    if (patches.length && actor.isOwner) await actor.updateEmbeddedDocuments('Item', patches, { render: false });
   }
 }
 
@@ -71,4 +83,4 @@ export async function ensureUIDs(actors) {
 
 const PREF_DEFAULTS = { worn: null, selected: null, choices: {}, defaultChoice: 'store', leftStash: null, supplyStash: null, restock: true, applyArt: true };
 export const getPrefs = (actor) => ({ ...PREF_DEFAULTS, ...clone(actor.getFlag(NS, KEYS.prefs) ?? {}) });
-export async function setPrefs(actor, patch) { await actor.setFlag(NS, KEYS.prefs, { ...getPrefs(actor), ...patch }); }
+export async function setPrefs(actor, patch) { await setFlagQuiet(actor, KEYS.prefs, { ...getPrefs(actor), ...patch }); }

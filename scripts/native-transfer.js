@@ -31,6 +31,10 @@ const ROOT_TYPES=['weapon','armor','clothing','gear'];
 const isRoot=(owner,item)=>item && item.parent?.id===owner.id && ROOT_TYPES.includes(item.type) && !item.system?.isInstalled && !item.system?.core && !owner.items.some(other=>other.id!==item.id&&refsOf(other).includes(item.id));
 export const roots=owner=>owner?.items?.filter(item=>isRoot(owner,item))??[];
 export const journal=actor=>actor.getFlag(NS,TX_KEY)??null;
+/** 0.3.2: bookkeeping flag writes skip re-rendering open sheets ({render:false}). With a RED character
+ * sheet open, each ordinary setFlag redrew the sheet (measured: 5 writes 6.3 s vs 0.4 s). Hooks still fire. */
+export const setFlagQuiet=(doc,key,value)=>doc.update({[`flags.${NS}.${key}`]:value},{render:false});
+export const unsetFlagQuiet=(doc,key)=>doc.update({[`flags.${NS}.-=${key}`]:null},{render:false});
 const get=actorId=>game.actors.get(actorId);
 let versionGate=()=>null;
 /** fn() returns null when supported, or a message explaining why not. */
@@ -90,7 +94,7 @@ export async function transferRoot(character,stash,{from,itemId}){
   const kids=installedTree(item,source);
   const pre=summary(item,source);
   let uid=uidOf(item);
-  if(!uid){uid=`cpr-lo-${foundry.utils.randomID()}`;await source.updateEmbeddedDocuments('Item',[{_id:item.id,[`flags.${NS}.${UID_KEY}`]:uid}]);}
+  if(!uid){uid=`cpr-lo-${foundry.utils.randomID()}`;await source.updateEmbeddedDocuments('Item',[{_id:item.id,[`flags.${NS}.${UID_KEY}`]:uid}],{render:false});}
   assert(!destination.items.some(x=>uidOf(x)===uid), `Equipment identity already exists on ${destination.name}: ${item.name}.`);
   assert(!destination.items.some(x=>x.type===item.type&&x.name===item.name),`A ${item.name} already exists at destination. Resolve this manually before transferring to prevent stacking/ambiguity.`);
   const destBeforeIds=destination.items.map(x=>x.id);
@@ -108,24 +112,24 @@ export async function transferRoot(character,stash,{from,itemId}){
   // Allow RED to set a new ID and reconstruct installed components.
   const tx={version:1,phase:'prepared',characterId:character.id,sourceId:source.id,destinationId:destination.id,originalId:item.id,
     rootName:item.name,rootType:item.type,uid,expected:pre,deletionIds,createdId:null,destBeforeIds,started:Date.now()};
-  await character.setFlag(NS,TX_KEY,tx);
+  await setFlagQuiet(character,TX_KEY,tx);
   try{
     await destination.createEmbeddedDocuments('Item',[payload],{createInstalled:true});
     // On failure/partial creation, lookup by UID without guessing by name.
     const dest=await identify(destination,uid,item.id);
-    tx.createdId=dest.id;tx.phase='created';await character.setFlag(NS,TX_KEY,tx);
+    tx.createdId=dest.id;tx.phase='created';await setFlagQuiet(character,TX_KEY,tx);
     verifyCopy(pre,dest,destination);
     const original=source.items.get(item.id);
     assert(original&&uidOf(original)===uid,`Original ${item.name} disappeared before commit. Stop.`);
     assert(JSON.stringify(summary(original,source))===JSON.stringify(pre),`Source ${item.name} changed mid-transfer. Stop.`);
-    tx.phase='verified';await character.setFlag(NS,TX_KEY,tx);
+    tx.phase='verified';await setFlagQuiet(character,TX_KEY,tx);
     // Exactly RED 0.92.4 sheet deletion policy: leave spare ammo stocks, delete
     // installed non-ammo and zero-quantity ammo references; don't unload mag.
     await source.deleteEmbeddedDocuments('Item',deletionIds,{unloadAmmo:false,deleteInstalled:true});
     assert(deletionIds.every(id=>!source.items.get(id)),`Source item or installed children remain after deletion; recovery required.`);
     verifyCopy(pre,destination.items.get(dest.id),destination);
-    tx.phase='committed';await character.setFlag(NS,TX_KEY,tx);
-    await character.unsetFlag(NS,TX_KEY);
+    tx.phase='committed';await setFlagQuiet(character,TX_KEY,tx);
+    await unsetFlagQuiet(character,TX_KEY);
     return dest;
   }catch(error){
     console.error('[CPR Native Transfer] Transaction halted; source has not necessarily been removed. Inspect Recovery and both inventories.',error);
@@ -148,7 +152,7 @@ export async function recoverNative(character,stash,{perform=false}={}){
   if(matches.length!==1){
     if(original&&matches.length===0&&tx.phase==='prepared'&&(!added||added.length===0)){
       // Creation failed before producing anything; preserve original and clear journal only on action.
-      if(perform)await character.unsetFlag(NS,TX_KEY);
+      if(perform)await unsetFlagQuiet(character,TX_KEY);
       return {status:'clear',message:`Original ${tx.rootName} is present; no matching destination exists.`};
     }
     return {status:'manual',message:`${matches.length} destination matches; do not automatically delete anything.`};
@@ -164,13 +168,13 @@ export async function recoverNative(character,stash,{perform=false}={}){
       const dest=matches[0];const kids=installedTree(dest,dst);
       await dst.deleteEmbeddedDocuments('Item',[dest.id,...kids.filter(x=>x.type!=='ammo'||Number(x.system?.amount??0)===0).map(x=>x.id)],{unloadAmmo:false,deleteInstalled:true});
       assert(!dst.items.some(x=>uidOf(x)===tx.uid),'Destination still exists; journal retained.');
-      await character.unsetFlag(NS,TX_KEY);
+      await unsetFlagQuiet(character,TX_KEY);
     }
     return {status:'rollback',message:`Original ${tx.rootName} intact; verified destination copy ${perform?'removed':'can be removed'} safely.`};
   }
   if(arr(tx.deletionIds).some(id=>src.items.get(id)))
     return {status:'manual',message:`Original root is gone but one or more installed component documents remain on ${src.name}. Do not clear the journal automatically.`};
-  if(perform)await character.unsetFlag(NS,TX_KEY);
+  if(perform)await unsetFlagQuiet(character,TX_KEY);
   return {status:'complete',message:`Original gone; ${tx.rootName} exists and validates on ${dst.name}. ${perform?'Journal cleared.':'Finalize journal to continue.'}`};
 }
 

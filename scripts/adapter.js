@@ -1,5 +1,5 @@
 /**
- * CPR Loadout Manager 0.3.1 — the only file that knows RED's data layout,
+ * CPR Loadout Manager 0.3.2 — the only file that knows RED's data layout,
  * Foundry-version differences and other modules. Porting to V13 / RED 0.93 should touch this file.
  * Field names verified against RED-Core 0.92.4 and 0.93.2 (2026-12-18): the fields used here are identical.
  * The one RED difference that matters (install-tree flag location) is handled in native-transfer.js / supplies.js.
@@ -86,7 +86,7 @@ export function inventoryItems(actor) {
     .filter((i) => INVENTORY_TYPES.includes(i.type) && !installedSomewhere(actor, i))
     .filter((i) => !(i.system?.amount !== undefined && Number(i.system.amount) === 0 && i.type === 'ammo'))
     .map((i) => ({
-      id: i.id, name: i.name, type: i.type, img: i.img, uuid: i.uuid, st: i.system?.equipped ?? 'carried',
+      id: i.id, name: i.name, type: i.type, img: i.img, uuid: i.uuid, st: i.system?.equipped ?? 'carried', slot: slotOf(i),
       amount: i.system?.amount !== undefined ? Number(i.system.amount) : null,
       key: SUPPLY_TYPES.includes(i.type) ? supplyKey(i.type, i.name) : null,
     }));
