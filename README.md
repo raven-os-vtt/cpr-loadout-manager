@@ -17,6 +17,6 @@ Updates then arrive through Foundry's normal **Update** button.
 
 ## Releases (for maintainers)
 
-Push a tag that matches `version` in `module.json` (`v0.3.4` for `0.3.4`). The Release workflow builds `module.zip` and attaches it with `module.json`. Tags with a hyphen (`v0.3.5-test.1`) become pre-releases, which Foundry's Update button ignores; only tag a plain version after it passed testing.
+On GitHub: **Releases → Draft a new release**, new tag `v<version>` matching `version` in `module.json` (`v0.3.4` for `0.3.4`), then **Publish**. The Release workflow attaches `module.zip` and `module.json`. Tick **Set as a pre-release** for anything not yet tested: Foundry's Update button ignores pre-releases; a normal release becomes "latest" and reaches every server on Update.
 
 Part of the RAVEN//OS modules by [raven-os-vtt](https://github.com/raven-os-vtt). MIT licensed.
