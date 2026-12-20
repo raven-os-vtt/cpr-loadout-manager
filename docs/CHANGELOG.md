@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.8 (2026-12-20)
+- **No more "already has a …" refusals.** Kieran: characters and Stashes will often hold several of the same thing (road flares, heavy pistols). The engine now creates the copy with RED's own `CPRsplitStack` option (honoured by RED 0.92.4 and 0.93.2), so RED never stacks it onto a same-name item, and finds it by its loadout UID as before. The same-name check is gone. Supplies (Restock / Unload) still merge stacks on purpose.
+- **Amber = Stashes.** Every Stash interaction (STASH button and panel, Store in a Stash / Get from Stash menu lines, the transfer view, "in <Stash>" notes, the Store choice in the gear-up preview, the tab dot for "something in a Stash") is amber (`--amber: #ffa940`). Cyan now means bags (as in Go-Bag) and secondary actions.
+- The STASH panel's button now reads "Move items to or from a Stash →" (amber) and fits the panel; the old label was cut off.
+- **Item icons stay** (Kieran: small but good).
+
 ## 0.3.7 (2026-12-20) — round 12 follow-ups
 - **Bags never refused for a same-name item at the destination:** every bag (empty or not) now moves through Go-Bag, which copies without stacking. Kieran's case: storing a Carryall in a Stash that already held a stack of Carryalls was refused. Ordinary items keep the rule, with a plainer message ("<Stash> already has a <item>. RED would stack them into one, so it wasn't moved…").
 - **Equip from a bag:** right-click a packed item → `Equip` (`Draw · Equip` for weapons); Go-Bag takes it out of the bag as it's equipped.

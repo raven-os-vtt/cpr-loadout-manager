@@ -28,12 +28,12 @@
 
   {{#if stashPanel}}
   <div class="cprlm-stashpanel">
-    <h2 class="cprlm-hd cyan">Linked Stashes</h2>
+    <h2 class="cprlm-hd amber">Linked Stashes</h2>
     {{#each stashes}}
     <div class="cprlm-stashrow">
       <button type="button" class="star {{#if isDefault}}on{{/if}}" data-action="defaultStashSet" data-id="{{id}}" title="Default for leftovers and supplies" aria-label="Make {{name}} the default Stash">{{#if isDefault}}★{{else}}☆{{/if}}</button>
       <span class="nm">{{name}} <small>· {{countTxt}}</small></span>
-      <button type="button" class="cprlm-mini cyan" data-action="openStash" data-id="{{id}}">Open</button>
+      <button type="button" class="cprlm-mini amber" data-action="openStash" data-id="{{id}}">Open</button>
       <button type="button" class="cprlm-mini bad" data-action="unlinkStash" data-id="{{id}}" aria-label="Unlink {{name}}">×</button>
     </div>
     {{else}}<p class="cprlm-empty">No Stash linked yet.</p>{{/each}}
@@ -43,7 +43,7 @@
       <button type="button" class="cprlm-btn small" data-action="linkStash" data-select='[name="linkStashPanel"]' {{#unless linkOptions.length}}disabled{{/unless}}>+ Link</button>
     </div>
     <p class="cprlm-note">★ = where leftovers and supplies go by default. Unlinking moves nothing.</p>
-    <button type="button" class="cprlm-btn small" data-action="switchView" data-tab="{{#if tabStash}}doll{{else}}stash{{/if}}">{{#if tabStash}}← Back to loadout{{else}}Move items between {{actorName}} and a Stash →{{/if}}</button>
+    <button type="button" class="cprlm-btn small stash" data-action="switchView" data-tab="{{#if tabStash}}doll{{else}}stash{{/if}}" title="Move items between {{actorName}} and a Stash">{{#if tabStash}}← Back to loadout{{else}}Move items to or from a Stash →{{/if}}</button>
   </div>
   {{/if}}
 
@@ -260,7 +260,7 @@
         <p class="cprlm-note">Retrieved gear arrives Carried. You can drag rows across too.</p>
       </div>
       <div class="col stashcol" data-drop="stashCol">
-        <div class="cprlm-hdrow"><h2 class="cprlm-hd cyan">In</h2><select name="stashView">{{#each stashViewOptions}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></div>
+        <div class="cprlm-hdrow"><h2 class="cprlm-hd amber">In</h2><select name="stashView">{{#each stashViewOptions}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></div>
         <div class="cprlm-scroll list">
           {{#each inList}}<label class="cprlm-row stash" data-uuid="{{uuid}}"><input type="checkbox" name="picked" value="{{id}}" {{#if on}}checked{{/if}}><span class="nm">{{name}}</span><small>{{slot}}{{bagTxt}}</small></label>{{/each}}
           {{#if inEmpty}}<p class="cprlm-empty">This Stash is empty.</p>{{/if}}
@@ -307,7 +307,7 @@
         <div class="cprlm-left">
           <span>{{name}} <small>· {{note}}{{#if why}} · {{why}}{{/if}}</small></span>
           <button type="button" class="cprlm-pill {{#if keep}}on{{/if}}" data-action="choice" data-key="{{key}}" data-value="keep" {{#if locked}}disabled{{/if}}>Keep</button>
-          <button type="button" class="cprlm-pill cyan {{#if store}}on{{/if}}" data-action="choice" data-key="{{key}}" data-value="store" {{#if locked}}disabled{{/if}} {{#unless ../preview.canStore}}disabled{{/unless}}>Store</button>
+          <button type="button" class="cprlm-pill amber {{#if store}}on{{/if}}" data-action="choice" data-key="{{key}}" data-value="store" {{#if locked}}disabled{{/if}} {{#unless ../preview.canStore}}disabled{{/unless}}>Store</button>
         </div>
         {{/each}}
       </div>
@@ -326,7 +326,7 @@
   {{#if ctxMenu}}
   <div class="cprlm-ctx" role="menu" style="left:{{ctxMenu.x}}px;top:{{ctxMenu.y}}px">
     <div class="ttl">{{ctxMenu.title}}</div>
-    {{#each ctxMenu.items}}{{#if heading}}<div class="sec">{{heading}}</div>{{else}}<button type="button" role="menuitem" class="{{#if cyan}}cyan{{/if}} {{#if purple}}purple{{/if}} {{#if bad}}bad{{/if}} {{#if subitem}}sub{{/if}} {{#if fold}}fold{{/if}}" {{#if action}}data-action="{{action}}"{{/if}} data-id="{{id}}" data-uuid="{{uuid}}" {{#if sub}}data-sub="{{sub}}"{{/if}} {{#if fold}}aria-expanded="{{#if open}}true{{else}}false{{/if}}"{{/if}} {{#if disabled}}disabled{{/if}}>{{label}}{{#if why}}<small class="why">{{why}}</small>{{/if}}{{#if fold}}<i class="fas fa-caret-{{#if open}}down{{else}}right{{/if}}"></i>{{/if}}</button>{{/if}}{{/each}}
+    {{#each ctxMenu.items}}{{#if heading}}<div class="sec">{{heading}}</div>{{else}}<button type="button" role="menuitem" class="{{#if cyan}}cyan{{/if}} {{#if stash}}amber{{/if}} {{#if purple}}purple{{/if}} {{#if bad}}bad{{/if}} {{#if subitem}}sub{{/if}} {{#if fold}}fold{{/if}}" {{#if action}}data-action="{{action}}"{{/if}} data-id="{{id}}" data-uuid="{{uuid}}" {{#if sub}}data-sub="{{sub}}"{{/if}} {{#if fold}}aria-expanded="{{#if open}}true{{else}}false{{/if}}"{{/if}} {{#if disabled}}disabled{{/if}}>{{label}}{{#if why}}<small class="why">{{why}}</small>{{/if}}{{#if fold}}<i class="fas fa-caret-{{#if open}}down{{else}}right{{/if}}"></i>{{/if}}</button>{{/if}}{{/each}}
     <p>{{ctxMenu.note}}</p>
   </div>
   {{/if}}

@@ -109,3 +109,9 @@ Record item counts on the character and the Stash before and after every step (b
 - [ ] Scroll the left column down, right-click a row: the column stays where it was.
 - [ ] Fold a bag: its contents hide and the row says how many are inside; unfold brings them back; Bags · N still counts it.
 
+## 16. 0.3.8
+- [ ] Store a weapon into a Stash that already has one of the same name: it arrives as its own item (two of them), nothing merged; Get it back: same.
+- [ ] Store a single gear item (amount 1) into a Stash holding a stack of the same name: separate item, the stack's amount unchanged.
+- [ ] Gear up and Store all work with same-name items on both sides (counts checked).
+- [ ] Stash things are amber (button, panel, menu lines, transfer view, notes); bags are cyan.
+

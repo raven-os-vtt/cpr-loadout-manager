@@ -1,8 +1,9 @@
-/* CPR Loadout Manager 0.3.7 — neon HUD skin. Everything is scoped to .cprlm3 (this window only). */
+/* CPR Loadout Manager 0.3.8 — neon HUD skin. Everything is scoped to .cprlm3 (this window only). */
 @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap');
 
 .cprlm3 {
   --red: #ff4655; --red-dim: #7a2531; --red-deep: #3f141b; --cyan: #5ef6ff; --cyan-dim: #145a63;
+  --amber: #ffa940; --amber-dim: #6b4413; /* 0.3.8: Stashes / storage elsewhere */
   --yellow: #fcee0a; --green: #3fffa8; --purple: #c79bff;
   --bg: #0b0608; --panel: #170b0e; --panel2: #120709; --text: #f5e9ea; --soft: #e8c9cd; --muted: #c98d96; --dim: #7d4a53;
   --head: Rajdhani, 'Arial Narrow', sans-serif;
@@ -60,7 +61,7 @@
 .cprlm-ltab { height: 38px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--soft); font: 700 15px var(--head); letter-spacing: .06em; text-transform: uppercase; cursor: pointer; white-space: nowrap; width: auto; line-height: 1; }
 .cprlm-ltab.active { color: var(--cyan); border-bottom-color: var(--cyan); text-shadow: 0 0 10px rgba(94, 246, 255, .7); }
 .cprlm-ltab .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); flex: none; }
-.cprlm-ltab .dot.stash { background: var(--cyan); } .cprlm-ltab .dot.bad { background: var(--red); }
+.cprlm-ltab .dot.stash { background: var(--amber); } .cprlm-ltab .dot.bad { background: var(--red); }
 .cprlm-readout { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; font: 600 11px var(--head); letter-spacing: .1em; color: var(--muted); text-transform: uppercase; white-space: nowrap; }
 .cprlm-readout b { color: var(--green); font-size: 14px; }
 .cprlm-readout .load { display: flex; align-items: center; gap: 6px; }
@@ -68,8 +69,8 @@
 .cprlm-readout .fill { display: block; height: 5px; background: var(--green); box-shadow: 0 0 6px var(--green); }
 .cprlm-readout .fill.over { background: var(--red); box-shadow: 0 0 6px var(--red); }
 .cprlm-readout b.over { color: var(--red); }
-.cprlm-stashtab { height: 36px; display: flex; align-items: center; gap: 8px; padding: 0 12px; background: transparent; border: 1px solid var(--cyan-dim); color: var(--cyan); font: 700 13px var(--head); letter-spacing: .08em; cursor: pointer; white-space: nowrap; width: auto; }
-.cprlm-stashtab.active { background: #061a1f; border-color: var(--cyan); }
+.cprlm-stashtab { height: 36px; display: flex; align-items: center; gap: 8px; padding: 0 12px; background: transparent; border: 1px solid var(--amber-dim); color: var(--amber); font: 700 13px var(--head); letter-spacing: .08em; cursor: pointer; white-space: nowrap; width: auto; }
+.cprlm-stashtab.active { background: #1f1406; border-color: var(--amber); }
 .cprlm-lockchip { padding: 5px 10px; background: #3a0d14; border: 1px solid var(--red); color: #ff8a95; font: 700 11px var(--head); letter-spacing: .08em; white-space: nowrap; }
 .cprlm-recovery { flex: none; display: flex; align-items: center; gap: 12px; padding: 8px 14px; background: #2a0f14; border-bottom: 1px solid var(--red); }
 .cprlm-recovery i { color: var(--red); } .cprlm-recovery span { flex: 1; }
@@ -96,7 +97,7 @@
 .cprlm-carried { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; padding-right: 6px; background: var(--panel2); border: 1px solid var(--red-deep); }
 .cprlm-carried .main { flex-direction: row; justify-content: space-between; align-items: center; padding: 7px 10px; font-size: 13px; }
 .where { font-size: 11px; font-weight: 600; }
-.where.on { color: var(--green); } .where.stash { color: var(--cyan); } .where.missing { color: #ff8a95; }
+.where.on { color: var(--green); } .where.stash { color: var(--amber); } .where.missing { color: #ff8a95; }
 
 /* supplies */
 .cprlm-supplies { margin-top: 6px; display: flex; flex-direction: column; gap: 5px; } /* 0.3.6: sits right under Weapons · carried, open or folded */
@@ -148,15 +149,15 @@
 /* stash tab */
 .cprlm-stash { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 12px 16px; }
 .cprlm-stashhead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.cprlm-stashchip { display: inline-flex; border: 1px solid var(--cyan-dim); background: #061a1f; }
-.cprlm-stashchip button { height: 28px; background: transparent; border: 0; color: var(--cyan); font: 600 12px Inter, sans-serif; padding: 0 10px; cursor: pointer; width: auto; line-height: 1; }
-.cprlm-stashchip .x { border-left: 1px solid var(--cyan-dim); color: var(--muted); padding: 0 8px; }
+.cprlm-stashchip { display: inline-flex; border: 1px solid var(--amber-dim); background: #1f1406; }
+.cprlm-stashchip button { height: 28px; background: transparent; border: 0; color: var(--amber); font: 600 12px Inter, sans-serif; padding: 0 10px; cursor: pointer; width: auto; line-height: 1; }
+.cprlm-stashchip .x { border-left: 1px solid var(--amber-dim); color: var(--muted); padding: 0 8px; }
 .cprlm-stashhead .link { margin-left: auto; display: flex; gap: 6px; align-items: center; }
 .cprlm-twocol { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 140px minmax(0, 1fr); gap: 14px; }
 .cprlm-twocol .col { display: flex; flex-direction: column; min-height: 0; gap: 6px; }
 .cprlm-twocol .mid { display: flex; flex-direction: column; justify-content: center; gap: 10px; text-align: center; }
 .cprlm-row { display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: var(--panel); border: 1px solid var(--red-deep); cursor: pointer; }
-.cprlm-row.stash { background: #061a1f; border-color: var(--cyan-dim); }
+.cprlm-row.stash { background: #1f1406; border-color: var(--amber-dim); }
 .cprlm-row .nm { flex: 1; min-width: 0; }
 .cprlm-row small { color: var(--muted); }
 .cprlm-blank { padding: 40px; text-align: center; color: var(--muted); }
@@ -194,8 +195,8 @@
 .cprlm-changes p { margin: 3px 0; font-size: 12px; }
 .cprlm-changes .cprlm-hd { margin-bottom: 6px; }
 .cprlm-stashpanel { display: flex; flex-direction: column; gap: 6px; }
-.cprlm-stashrow { display: flex; align-items: center; gap: 6px; padding: 4px 6px; background: #061a1f; border: 1px solid var(--cyan-dim); }
-.cprlm-stashrow .nm { flex: 1; min-width: 0; color: var(--cyan); font-weight: 600; }
+.cprlm-stashrow { display: flex; align-items: center; gap: 6px; padding: 4px 6px; background: #1f1406; border: 1px solid var(--amber-dim); }
+.cprlm-stashrow .nm { flex: 1; min-width: 0; color: var(--amber); font-weight: 600; }
 .cprlm-stashrow small { color: var(--muted); font-weight: 400; }
 .cprlm-stashrow .star { width: 26px; height: 24px; padding: 0; border: 0; background: transparent; color: var(--dim); font-size: 16px; cursor: pointer; line-height: 1; }
 .cprlm-stashrow .star.on { color: var(--yellow); text-shadow: 0 0 8px rgba(252, 238, 10, .6); }
@@ -318,3 +319,12 @@
 .cprlm3 .cprlm-bagrow > .fold { flex: none; width: 22px; padding: 0; color: var(--cyan-dim); }
 .cprlm3 .cprlm-bagrow > .fold:hover { color: var(--cyan); }
 .cprlm3 .cprlm-bagrow > .main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 2px; font: inherit; letter-spacing: inherit; text-transform: inherit; text-align: left; }
+/* 0.3.8: amber = Stashes (Kieran, 2026-12-20). Cyan now means bags and secondary actions. */
+.cprlm3 .cprlm-stashpanel { border-color: var(--amber); box-shadow: 0 8px 30px rgba(0, 0, 0, .6), 0 0 18px rgba(255, 169, 64, .2); background: #140e08; }
+.cprlm-hd.amber { color: var(--amber); border: 0; margin: 0; text-shadow: 0 0 8px rgba(255, 169, 64, .5); }
+.cprlm-mini.amber { color: var(--amber); border-color: var(--amber-dim); background: #1f1406; }
+.cprlm-pill.amber.on { background: var(--amber); border-color: var(--amber); color: #120a02; }
+.cprlm-ctx button.amber { color: var(--amber); }
+.cprlm-ctx button.sub.amber { border-left-color: var(--amber-dim); }
+.cprlm3 .cprlm-btn.stash { border-color: var(--amber-dim); color: var(--amber); max-width: 100%; }
+.cprlm3 .cprlm-btn.stash:hover:not(:disabled) { border-color: var(--amber); box-shadow: inset 0 0 12px rgba(255, 169, 64, .3); }

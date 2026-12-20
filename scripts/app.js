@@ -1,5 +1,5 @@
 /**
- * CPR Loadout Manager 0.3.7 — the Loadout window (ApplicationV2 + Handlebars).
+ * CPR Loadout Manager 0.3.8 — the Loadout window (ApplicationV2 + Handlebars).
  * Re-renders in place; refreshes live from item / actor / combat hooks (see main.js).
  */
 import * as M from './model.js';
@@ -452,11 +452,11 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
       const eq = it.st === 'equipped'; const bagged = GB.packedIn(doc);
       if (bagged) items.push({ action: 'takeOut', label: `Take out of ${this.actor.items.get(bagged)?.name ?? 'its bag'} · Carried`, id: doc.id, disabled: off });
       // 0.3.6: one line per destination kind; it folds out to the linked Stashes / the bags on the character.
-      items.push({ action: 'ctxSub', sub: 'stash', label: `${eq ? 'Unequip · store' : 'Store'} in a Stash`, fold: true, open: c.sub === 'stash', cyan: true, disabled: off || !stashes.length });
-      if (c.sub === 'stash') for (const s of stashes) items.push({ action: 'ctxStore', label: s.name, id: s.id, disabled: off, cyan: true, subitem: true });
+      items.push({ action: 'ctxSub', sub: 'stash', label: `${eq ? 'Unequip · store' : 'Store'} in a Stash`, fold: true, open: c.sub === 'stash', stash: true, disabled: off || !stashes.length });
+      if (c.sub === 'stash') for (const s of stashes) items.push({ action: 'ctxStore', label: s.name, id: s.id, disabled: off, stash: true, subitem: true });
       if (doc) items.push(...this.bagSub(doc, bagged ? 'Move to another bag' : eq ? 'Unequip · put in bag' : 'Put in bag', off));
     } else if (it) {
-      items.push({ action: 'ctxRetrieve', label: `Get from ${this.stashName(it.where)} and equip`, disabled: off, cyan: true });
+      items.push({ action: 'ctxRetrieve', label: `Get from ${this.stashName(it.where)} and equip`, disabled: off, stash: true });
     } else if (r) {
       items.push({ label: r.status === 'duplicate' ? 'Exists more than once; check the sheets' : 'Not found on you or in a linked Stash', disabled: true });
     }

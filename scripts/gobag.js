@@ -1,5 +1,5 @@
 /**
- * CPR Loadout Manager 0.3.7 — the only file that talks to RAVEN//OS Go-Bag (raven-os-go-bag 0.5.x).
+ * CPR Loadout Manager 0.3.8 — the only file that talks to RAVEN//OS Go-Bag (raven-os-go-bag 0.5.x).
  * Everything here works without Go-Bag: no weight, no bags, and every move goes through the native engine.
  *
  * Go-Bag rules this follows (GO_BAG_DESIGN.md, Go-Bag 0.5.3 source, 2026-12-20):

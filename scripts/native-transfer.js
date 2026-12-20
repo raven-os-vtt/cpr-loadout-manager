@@ -98,7 +98,8 @@ export async function transferRoot(character,stash,{from,itemId}){
   let uid=uidOf(item);
   if(!uid){uid=`cpr-lo-${foundry.utils.randomID()}`;await source.updateEmbeddedDocuments('Item',[{_id:item.id,[`flags.${NS}.${UID_KEY}`]:uid}],{render:false});}
   assert(!destination.items.some(x=>uidOf(x)===uid), `Equipment identity already exists on ${destination.name}: ${item.name}.`);
-  assert(!destination.items.some(x=>x.type===item.type&&x.name===item.name),`${destination.name} already has a ${item.name}. RED would stack them into one, so it wasn't moved. Rename one of them or pick another Stash.`);
+  // 0.3.8: no same-name check. RED stacks a created item onto a same-name stack unless CPRsplitStack is set
+  // (RED 0.92.4 and 0.93.2 both honour it, read 2026-12-20), so the copy is created with it and found by UID.
   const destBeforeIds=destination.items.map(x=>x.id);
   let payload=copy(source.items.get(item.id).toObject());
   delete payload._id;
@@ -116,7 +117,7 @@ export async function transferRoot(character,stash,{from,itemId}){
     rootName:item.name,rootType:item.type,uid,expected:pre,deletionIds,createdId:null,destBeforeIds,started:Date.now()};
   await setFlagQuiet(character,TX_KEY,tx);
   try{
-    await destination.createEmbeddedDocuments('Item',[payload],{createInstalled:true});
+    await destination.createEmbeddedDocuments('Item',[payload],{createInstalled:true,CPRsplitStack:true});
     // On failure/partial creation, lookup by UID without guessing by name.
     const dest=await identify(destination,uid,item.id);
     tx.createdId=dest.id;tx.phase='created';await setFlagQuiet(character,TX_KEY,tx);
