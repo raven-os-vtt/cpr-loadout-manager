@@ -1,5 +1,5 @@
 /**
- * CPR Loadout Manager 0.3.8 — the only file that talks to RAVEN//OS Go-Bag (raven-os-go-bag 0.5.x).
+ * CPR Loadout Manager 0.3.9 — the only file that talks to RAVEN//OS Go-Bag (raven-os-go-bag 0.5.x).
  * Everything here works without Go-Bag: no weight, no bags, and every move goes through the native engine.
  *
  * Go-Bag rules this follows (GO_BAG_DESIGN.md, Go-Bag 0.5.3 source, 2026-12-20):
@@ -144,6 +144,8 @@ export async function moveItem(character, stash, { from, itemId }) {
   await g.moveBag(source, itemId, dest);
   const moved = dest.items.find((x) => uidOf(x) === uid);
   if (!moved) throw new Error(`${item.name} moved, but can't be found on ${dest.name}. Check both sheets.`);
+  // 0.3.9: nothing is worn inside a Stash (same rule as the native engine).
+  if (dest.type !== 'character' && moved.system?.equipped === 'equipped') await moved.update({ 'system.equipped': 'carried' }, { render: false });
   return moved;
 }
 

@@ -104,6 +104,8 @@ export async function transferRoot(character,stash,{from,itemId}){
   let payload=copy(source.items.get(item.id).toObject());
   delete payload._id;
   payload.flags ??={};payload.flags.world ??={};payload.flags.world[UID_KEY]=uid;
+  // 0.3.9: nothing is worn inside a Stash. A worn item stored there lands Carried (the loadout sets its state again on the way back).
+  if(destination.type!=='character'&&payload.system?.equipped==='equipped') payload.system.equipped='carried';
   // RED 0.92.x reads the install tree from flags.cprInstallTree; RED 0.93.x moved it to
   // flags['cyberpunk-red-core'].cprInstallTree (fix from 0.2.3-beta.v13.2). Clear stale copies, write where this RED reads.
   const sysNs=game.system.id, treeAtSys=!String(game.system.version).replace(/^v/i,'').startsWith('0.92');

@@ -1,5 +1,5 @@
 /**
- * CPR Loadout Manager 0.3.8 — reading and writing actor flags.
+ * CPR Loadout Manager 0.3.9 — reading and writing actor flags.
  * New keys only; the 0.2.x keys are read for migration and never changed, so rolling back
  * to 0.2.3 still finds its own data.
  */

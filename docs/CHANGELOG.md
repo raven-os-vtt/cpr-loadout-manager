@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.9 (2026-12-20) — found in the full test on Ivars
+- **Gear up: supplies are sorted last, from the counts after the moves.** A tracked Smoke Grenade had travelled to the Stash inside the Last Haiku Jacket's pocket; gearing back up brought it home inside the jacket, but the restock (planned beforehand) then tried to fetch it from the Stash, failed, and stopped the gear up before "wear the loadout as saved" (Shutnik left Carried, concealment not set). Now: moves → Equipped / Carried / Concealed → restock and unload, planned at that moment. A supply problem is reported in the status line and never skips the earlier steps. The preview counts supplies that ride inside moving bags.
+- **Nothing is worn inside a Stash.** An Equipped item stored in a Stash (by gear up, the menu or the transfer view, bags included) now lands Carried there, so a round trip no longer leaves Stash items marked Equipped. Its state on the character is still set by the loadout on the way back. Items already marked Equipped in a Stash are left alone until they next move.
+
 ## 0.3.8 (2026-12-20)
 - **No more "already has a …" refusals.** Kieran: characters and Stashes will often hold several of the same thing (road flares, heavy pistols). The engine now creates the copy with RED's own `CPRsplitStack` option (honoured by RED 0.92.4 and 0.93.2), so RED never stacks it onto a same-name item, and finds it by its loadout UID as before. The same-name check is gone. Supplies (Restock / Unload) still merge stacks on purpose.
 - **Amber = Stashes.** Every Stash interaction (STASH button and panel, Store in a Stash / Get from Stash menu lines, the transfer view, "in <Stash>" notes, the Store choice in the gear-up preview, the tab dot for "something in a Stash") is amber (`--amber: #ffa940`). Cyan now means bags (as in Go-Bag) and secondary actions.

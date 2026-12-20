@@ -1,5 +1,5 @@
 /**
- * CPR Loadout Manager 0.3.8 — the Loadout window (ApplicationV2 + Handlebars).
+ * CPR Loadout Manager 0.3.9 — the Loadout window (ApplicationV2 + Handlebars).
  * Re-renders in place; refreshes live from item / actor / combat hooks (see main.js).
  */
 import * as M from './model.js';
@@ -130,6 +130,18 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const p = this.prefs; const ids = stashes.map((s) => s.id);
     return ids.includes(p.supplyStash) ? p.supplyStash : this.defaultStash(stashes);
   }
+  /** 0.3.9: where supply stacks will be once the planned bags have moved (a stack packed in a moving bag goes with it). */
+  stacksAfterMoves(stacks, plan, leftStash) {
+    const moving = new Map(); // bag id → where it ends up
+    for (const r of plan.retrieve) moving.set(`${r.item.where}:${r.item.id}`, 'char');
+    for (const st of plan.store) moving.set(`char:${st.item.id}`, st.to ?? leftStash);
+    if (!moving.size) return stacks;
+    return stacks.map((s) => {
+      const owner = s.where === 'char' ? this.actor : game.actors.get(s.where); let doc = owner?.items.get(s.id); const seen = new Set();
+      while (doc && !seen.has(doc.id)) { seen.add(doc.id); const bag = GB.packedIn(doc); if (!bag) break; const to = moving.get(`${s.where}:${bag}`); if (to) return { ...s, where: to }; doc = owner.items.get(bag); }
+      return s;
+    });
+  }
   allStacks(stashes) { return [...A.supplyStacks(this.actor, 'char'), ...stashes.flatMap((s) => A.supplyStacks(s, s.id))]; }
   docFor(n) { return (n.where === 'char' ? this.actor : game.actors.get(n.where))?.items.get(n.id) ?? null; }
   status(msg) { this.ui.status = msg; this.queueRender(); }
@@ -255,7 +267,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
       const leftStash = ui.preview.leftStash ?? this.defaultStash(stashes);
       const choices = { ...this.prefs.choices, ...ui.preview.choices };
       const plan = M.planGearUp({ loadout: cur, pool, mode: ui.preview.mode, choices, leftStash, defaultChoice: this.prefs.defaultChoice });
-      const sup = ui.preview.mode === 'stash' && ui.preview.restock ? M.planSupplies({ targets, stacks, stashId: leftStash, kind: 'both', untracked: false }) : { ops: [], short: [] };
+      const sup = ui.preview.mode === 'stash' && ui.preview.restock ? M.planSupplies({ targets, stacks: this.stacksAfterMoves(stacks, plan, leftStash), stashId: leftStash, kind: 'both', untracked: false }) : { ops: [], short: [] };
       const lines = [];
       if (ui.preview.mode === 'stash') lines.push({ head: `Retrieve (${plan.retrieve.length}):`, body: plan.retrieve.map((r) => `${r.item.name} from ${this.stashName(r.item.where)}`).join(', ') || `nothing, everything is on ${actor.name}` });
       else if (plan.skipped.length) lines.push({ head: `Skipped, in a Stash (${plan.skipped.length}):`, body: plan.skipped.map((e) => e.name).join(', ') });
@@ -787,17 +799,26 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
       const choices = { ...this.prefs.choices, ...pv.choices };
       const plan = M.planGearUp({ loadout: cur, pool, mode: pv.mode, choices, leftStash, defaultChoice: this.prefs.defaultChoice });
       if (plan.blocked) throw new Error('Some loadout items exist more than once. Nothing was moved.');
-      const sup = pv.mode === 'stash' && pv.restock ? M.planSupplies({ targets: cur.supplies ?? {}, stacks: this.allStacks(stashes), stashId: leftStash, kind: 'both', untracked: false }) : { ops: [], short: [] };
+      // 0.3.9: supplies are planned after the moves (a tracked stack can ride along inside a bag), see the supplies step below.
+      let sup = { ops: [], short: [] }; let supProblem = '';
 
       const steps = [
         ...plan.retrieve.map((r) => ({ label: `${r.item.name} ← ${this.stashName(r.item.where)}`, run: async (map) => { const d = await GB.moveItem(actor, game.actors.get(r.item.where), { from: 'stash', itemId: r.item.id }); map.set(r.item.id, d.id); } })),
         ...plan.unpackFirst.map((u) => ({ label: `${u.item.name} out of its bag`, run: async () => { const d = actor.items.get(u.item.id); if (d) await GB.takeOut(d); } })),
         ...plan.store.map((s) => ({ label: `${s.item.name} → ${this.stashName(s.to)}`, run: async () => { await GB.moveItem(actor, game.actors.get(s.to), { from: 'character', itemId: s.item.id }); } })),
-        ...sup.ops.map((o) => ({ label: `${o.name} ${o.to === 'char' ? '+' : '−'}${o.n}`, run: async () => { await moveSupply(actor, game.actors.get(leftStash), o); } })),
         { label: 'Setting Equipped / Carried / Concealed', run: async (map) => {
           const updates = plan.patches.map((p) => { const it = actor.items.get(map.get(p.sourceId) ?? p.sourceId) ?? GB.byUid(actor, p.uid); return it ? A.statePatch(it, p.st, p.concealed) : null; }).filter(Boolean);
           if (updates.length) await actor.updateEmbeddedDocuments('Item', updates);
         } },
+        // 0.3.9: restock / unload last, planned from the counts as they are now. A supply problem is reported, never
+        // allowed to undo or skip the gear up itself (found in the full test: a Smoke Grenade came back inside a jacket).
+        ...(pv.mode === 'stash' && pv.restock ? [{ label: 'Restock and unload supplies', run: async () => {
+          sup = M.planSupplies({ targets: cur.supplies ?? {}, stacks: this.allStacks(stashes), stashId: leftStash, kind: 'both', untracked: false });
+          for (const o of sup.ops) {
+            try { await moveSupply(actor, game.actors.get(leftStash), o); }
+            catch (e) { console.warn(`[${A.MOD}] supply step`, e); supProblem += ` ${o.name}: ${e.message}`; }
+          }
+        } }] : []),
       ];
       if ((cur.art?.apply ?? true) && (cur.art?.portrait || cur.art?.token)) steps.push({ label: 'Swapping portrait and token', run: async () => applyArt(actor, cur.art) });
 
@@ -810,7 +831,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
       await S.setPrefs(actor, { choices: remembered, leftStash, restock: !!pv.restock, worn: { id: cur.id, at: Date.now() } });
 
       const stored = plan.store.length; const kept = plan.leftovers.length - stored;
-      const short = sup.short.length ? ` Still short: ${sup.short.map((s) => `${s.name} ${s.short}`).join(', ')}.` : '';
+      const short = (sup.short.length ? ` Still short: ${sup.short.map((s) => `${s.name} ${s.short}`).join(', ')}.` : '') + (supProblem ? ` Supplies not sorted:${supProblem}` : '');
       this.ui.preview = null;
       this.ui.status = pv.mode === 'stash'
         ? `Geared up: ${cur.name}. ${plan.retrieve.length + plan.ridesAlong.length} retrieved, ${stored} stored, ${kept} kept${sup.ops.length ? ', supplies sorted' : ''}.${short}`
