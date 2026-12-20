@@ -1,5 +1,5 @@
 /**
- * CPR Loadout Manager 0.3.5 — the only file that talks to RAVEN//OS Go-Bag (raven-os-go-bag 0.5.x).
+ * CPR Loadout Manager 0.3.6 — the only file that talks to RAVEN//OS Go-Bag (raven-os-go-bag 0.5.x).
  * Everything here works without Go-Bag: no weight, no bags, and every move goes through the native engine.
  *
  * Go-Bag rules this follows (GO_BAG_DESIGN.md, Go-Bag 0.5.3 source, 2026-12-20):
@@ -77,7 +77,8 @@ export function bagList(actor) {
   try { list = api()?.bags(actor) ?? []; } catch (e) { console.warn('[cpr-loadout-manager] Go-Bag bags failed', e); }
   return list.map((b) => ({
     id: b.id, name: b.name, load: b.load, capacity: b.data?.capacity ?? null,
-    contents: b.contents.map((c) => ({ ...c, uuid: actor.items.get(c.id)?.uuid ?? null })),
+    img: actor.items.get(b.id)?.img ?? null, uuid: actor.items.get(b.id)?.uuid ?? null, type: actor.items.get(b.id)?.type ?? null,
+    contents: b.contents.map((c) => ({ ...c, uuid: actor.items.get(c.id)?.uuid ?? null, img: actor.items.get(c.id)?.img ?? null })),
   }));
 }
 
@@ -87,6 +88,28 @@ export async function takeOut(item) {
   if (!packedIn(item)) return false;
   await g.unpack(item);
   if (item.system?.equipped === 'owned') await item.update({ 'system.equipped': 'carried' });
+  return true;
+}
+
+/**
+ * 0.3.6 "Put in bag ▸": the bags on this item's owner it could go into, with Go-Bag's own verdict.
+ * [{id, name, ok, reason}]; the item itself and the bag it's already in are left out.
+ */
+export function packOptions(item) {
+  const g = api(); const actor = item?.parent; if (!g || !actor) return [];
+  const here = packedIn(item);
+  return bagList(actor).filter((b) => b.id !== item.id && b.id !== here).map((b) => {
+    let v = { ok: false, reason: '' };
+    try { v = g.canPack(item, b.id) ?? v; } catch (e) { v = { ok: false, reason: e.message }; }
+    return { id: b.id, name: b.name, ok: !!v.ok, reason: v.reason ?? '' };
+  });
+}
+
+/** Pack an item into a bag on the same character. Go-Bag makes an Equipped item Carried. */
+export async function packInto(item, bagId) {
+  const g = api(); if (!g) throw new Error('Go-Bag is not active.');
+  const res = await g.pack(item, bagId);
+  if (!res?.ok) throw new Error(res?.reason || "It doesn't fit.");
   return true;
 }
 

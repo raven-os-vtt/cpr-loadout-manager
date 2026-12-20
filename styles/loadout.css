@@ -1,4 +1,4 @@
-/* CPR Loadout Manager 0.3.5 — neon HUD skin. Everything is scoped to .cprlm3 (this window only). */
+/* CPR Loadout Manager 0.3.6 — neon HUD skin. Everything is scoped to .cprlm3 (this window only). */
 @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap');
 
 .cprlm3 {
@@ -99,7 +99,7 @@
 .where.on { color: var(--green); } .where.stash { color: var(--cyan); } .where.missing { color: #ff8a95; }
 
 /* supplies */
-.cprlm-supplies { margin-top: auto; display: flex; flex-direction: column; gap: 5px; }
+.cprlm-supplies { margin-top: 6px; display: flex; flex-direction: column; gap: 5px; } /* 0.3.6: sits right under Weapons · carried, open or folded */
 .cprlm-scroll.sup { max-height: 190px; display: flex; flex-direction: column; gap: 4px; }
 .cprlm-sup { display: flex; align-items: center; gap: 6px; min-height: 30px; padding: 3px 8px; background: var(--panel2); border: 1px solid var(--red-deep); }
 .cprlm-sup .name { flex: 1; min-width: 0; font-size: 12px; }
@@ -280,3 +280,35 @@
 .cprlm-inv .grp.bag { color: var(--cyan); }
 .cprlm-inv .grp.bag .load { font: 600 11px var(--head); letter-spacing: .06em; color: var(--cyan-dim); text-transform: none; }
 .cprlm-inv .cprlm-invrow.packed { padding-left: 14px; border-left: 2px solid var(--cyan-dim); }
+
+/* 0.3.6 (round 12): Weapons · carried folds; Bags section; worn gear as slot cards; fold-out menu lines; item icons. */
+.cprlm-fold.wc { width: 100%; margin: 8px 0 6px; border-bottom: 1px solid var(--red-dim); }
+/* all folds read as left-aligned section headings, like the plain ones */
+.cprlm3 .cprlm-fold { justify-content: flex-start; text-align: left; }
+.where.bag { color: var(--cyan); }
+.cprlm3 img.cprlm-ico { display: inline-block; flex: none; width: 18px; height: 18px; max-width: none; margin: 0 6px 0 0; vertical-align: -4px; object-fit: cover; border: 1px solid var(--red-dim); border-radius: 0; background: #000; }
+/* name + icon on one line (Foundry styles img as a block) */
+.cprlm3 .nm:has(> .cprlm-ico), .cprlm3 .name:has(> .cprlm-ico) { display: flex; align-items: center; min-width: 0; }
+.cprlm3 .cprlm-carried .main .top .nm:has(> .cprlm-ico) { flex: 1; }
+.cprlm3 .cprlm-slot .nm .cprlm-ico, .cprlm3 .cprlm-weapon .name .cprlm-ico { width: 20px; height: 20px; }
+.cprlm3 .cprlm-invrow .cprlm-ico, .cprlm3 .cprlm-bagrow .cprlm-ico { margin-right: 0; }
+.cprlm-bagrow { display: flex; align-items: center; gap: 8px; width: 100%; height: 28px; margin-top: 6px; padding: 0 8px; background: transparent; border: 0; border-bottom: 1px solid var(--cyan-dim); color: var(--cyan); text-align: left; cursor: pointer; font: 700 12px var(--head); letter-spacing: .12em; text-transform: uppercase; line-height: 1; }
+.cprlm-bagrow:hover { background: rgba(94, 246, 255, .06); }
+.cprlm-bagrow .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cprlm-bagrow .load { font: 600 11px var(--head); letter-spacing: .06em; color: var(--cyan-dim); text-transform: none; }
+.cprlm3 .cprlm-bagrow .cprlm-ico { border-color: var(--cyan-dim); }
+.cprlm-empty.packed { margin: 2px 0 0 14px; }
+.cprlm-slots.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cprlm-slot.gearcard { padding: 0; cursor: default; }
+.cprlm-slot.gearcard .main { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; width: 100%; min-height: 58px; height: auto; padding: 6px 10px; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; line-height: 1.25; }
+.cprlm-slot.gearcard .main .nm { font: 600 13px Inter, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.cprlm-slot.gearcard .main .lbl { font: 600 10px Inter, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.cprlm-slot.gearcard .row { display: flex; gap: 4px; padding: 0 8px 6px; }
+.cprlm-ctx button.fold { justify-content: space-between; }
+.cprlm-ctx button.fold i { color: var(--muted); font-size: 11px; }
+.cprlm-ctx button.sub { height: 26px; padding-left: 22px; font-size: 12px; border-left: 2px solid var(--red-deep); }
+.cprlm-ctx button.sub.cyan { border-left-color: var(--cyan-dim); }
+.cprlm3 .cprlm-slot.gearcard .main .nm { white-space: normal; overflow: visible; }
+.cprlm3 .cprlm-slot.gearcard .main .nm .t { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.2; min-width: 0; }
+.cprlm3 .cprlm-ctx button.sub { height: auto; min-height: 26px; padding-top: 4px; padding-bottom: 4px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; }
+.cprlm3 .cprlm-ctx button .why { display: block; font-size: 10.5px; line-height: 1.25; color: var(--dim); white-space: normal; }

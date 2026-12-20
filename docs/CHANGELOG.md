@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.6 (2026-12-20) — round 12
+- **Owned = Carried:** on a character, RED's Owned now counts as Carried everywhere in the window (Kieran: everything owned is on you). The "Owned · not on you" group, `Carry`, `Carry all` and the right-click Carry are gone. Owned weapons show under Weapons · carried; "Copy what … has on" and SET LOADOUT save them as Carried.
+- **Left column order:** Weapons · equipped, Weapons · carried (now folds), Supplies, Bags, Inventory. Folded sections no longer sink to the bottom.
+- **Bags section:** every bag on the character with its load / capacity, contents and Take out; clothing shows only when its pockets hold something. Bags are no longer repeated in Inventory. A packed weapon says which bag it's in.
+- **"Move items between … and a Stash" works:** Foundry V13 windows treat a button action named `tab` as their own tab switch, so ours never ran. Renamed.
+- **Worn gear** uses the same cards as the body slots, three across.
+- **Right-click:** `Store in a Stash ▸` and `Put in bag ▸` fold out to the linked Stashes and the character's bags (Go-Bag says what fits and why not). Packed items also get `Move to another bag ▸`; stacks (drugs, ammo) get `Put in bag ▸`. The menu stays inside the window.
+- A bag that can't take the item says why on its own small line (Go-Bag's reason).
+- Windows opened right after login redraw once Go-Bag has loaded its stock weights, so stock bags (Carryall…) show (listens for `raven-os-go-bag.ready`, plus one redraw 4 s after ready).
+- **Item icons** next to weapons, slots, gear, bags and inventory rows. Client setting "Show item icons in the Loadout window" (on by default) turns them off.
+
 ## 0.3.5 (2026-12-20) — Go-Bag integration, speed pass
 - **Weight from RAVEN//OS Go-Bag** (`raven-os-go-bag` 0.5.x): the LOAD bar and "Load after" use Go-Bag's API. MMuton's `window.WeightSystem` is no longer read. Without Go-Bag the bar stays hidden, as before.
 - **Bags move with what's in them.** Gear up, right-click Store / Get, the Stash tab and Equip from… send a bag that holds anything through Go-Bag's `moveBag` (journaled, verified), so its contents travel inside it. Other items still use the native engine; a single packed item arrives loose.

@@ -1,5 +1,5 @@
 /**
- * CPR Loadout Manager 0.3.5 — the Loadout window (ApplicationV2 + Handlebars).
+ * CPR Loadout Manager 0.3.6 — the Loadout window (ApplicationV2 + Handlebars).
  * Re-renders in place; refreshes live from item / actor / combat hooks (see main.js).
  */
 import * as M from './model.js';
@@ -62,7 +62,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
   constructor(options = {}) {
     super(options);
     this.actor = options.actor;
-    this.ui = { tab: 'doll', editing: false, picker: null, swap: null, ctx: null, preview: null, confirmDelete: false, progress: null, addSupply: false, picked: new Set(), stashView: null, stashPanel: false, showChanges: false, invOpen: false, status: '' };
+    this.ui = { tab: 'doll', editing: false, picker: null, swap: null, ctx: null, preview: null, confirmDelete: false, progress: null, addSupply: false, picked: new Set(), stashView: null, stashPanel: false, showChanges: false, invOpen: false, wcOpen: true, bagsOpen: true, status: '' };
     this._busy = false;
   }
 
@@ -82,8 +82,9 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
       confirmGearUp: LoadoutApp._confirmGearUp, cancelPreview: LoadoutApp._cancelPreview,
       restock: LoadoutApp._restock, unload: LoadoutApp._unload, targetStep: LoadoutApp._targetStep, track: LoadoutApp._track, untrack: LoadoutApp._untrack, toggleAddSupply: LoadoutApp._toggleAddSupply,
       addGear: LoadoutApp._addGear, toggleStashPanel: LoadoutApp._toggleStashPanel, defaultStashSet: LoadoutApp._defaultStashSet, toggleChanges: LoadoutApp._toggleChanges, toggleInventory: LoadoutApp._toggleInventory,
-      ctxClose: LoadoutApp._ctxClose, ctxKeep: LoadoutApp._ctxKeep, ctxEquip: LoadoutApp._ctxEquip, ctxStore: LoadoutApp._ctxStore, ctxRetrieve: LoadoutApp._ctxRetrieve, ctxSwap: LoadoutApp._ctxSwap, ctxPlanChange: LoadoutApp._ctxPlanChange, ctxPlanUse: LoadoutApp._ctxPlanUse, wornAdd: LoadoutApp._wornAdd, toggleConcealLive: LoadoutApp._toggleConcealLive, toggleSupplies: LoadoutApp._toggleSupplies, ctxCarry: LoadoutApp._ctxCarry, carryItem: LoadoutApp._carryItem, takeOut: LoadoutApp._takeOut, carryAll: LoadoutApp._carryAll, setLoadout: LoadoutApp._setLoadout, undoSet: LoadoutApp._undoSet, tabRename: LoadoutApp._tabRename, tabDuplicate: LoadoutApp._tabDuplicate, tabDelete: LoadoutApp._tabDelete, ctxPlanRemove: LoadoutApp._ctxPlanRemove, ctxPlanState: LoadoutApp._ctxPlanState, swapPick: LoadoutApp._swapPick, closeSwap: LoadoutApp._closeSwap,
-      tab: LoadoutApp._tab, linkStash: LoadoutApp._linkStash, unlinkStash: LoadoutApp._unlinkStash, openStash: LoadoutApp._openStash,
+      ctxClose: LoadoutApp._ctxClose, ctxKeep: LoadoutApp._ctxKeep, ctxEquip: LoadoutApp._ctxEquip, ctxStore: LoadoutApp._ctxStore, ctxRetrieve: LoadoutApp._ctxRetrieve, ctxSwap: LoadoutApp._ctxSwap, ctxPlanChange: LoadoutApp._ctxPlanChange, ctxPlanUse: LoadoutApp._ctxPlanUse, wornAdd: LoadoutApp._wornAdd, toggleConcealLive: LoadoutApp._toggleConcealLive, toggleSupplies: LoadoutApp._toggleSupplies, takeOut: LoadoutApp._takeOut, ctxSub: LoadoutApp._ctxSub, ctxPack: LoadoutApp._ctxPack,
+      toggleWeaponsCarried: LoadoutApp._toggleWeaponsCarried, toggleBags: LoadoutApp._toggleBags, setLoadout: LoadoutApp._setLoadout, undoSet: LoadoutApp._undoSet, tabRename: LoadoutApp._tabRename, tabDuplicate: LoadoutApp._tabDuplicate, tabDelete: LoadoutApp._tabDelete, ctxPlanRemove: LoadoutApp._ctxPlanRemove, ctxPlanState: LoadoutApp._ctxPlanState, swapPick: LoadoutApp._swapPick, closeSwap: LoadoutApp._closeSwap,
+      switchView: LoadoutApp._tab, linkStash: LoadoutApp._linkStash, unlinkStash: LoadoutApp._unlinkStash, openStash: LoadoutApp._openStash,
       storePicked: LoadoutApp._storePicked, retrievePicked: LoadoutApp._retrievePicked, recovery: LoadoutApp._recovery,
     },
   };
@@ -228,11 +229,13 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
     // Inventory: everything on the character that isn't shown above
     const shownIds = ed ? new Set(res.filter((r) => r.item?.where === 'char').map((r) => r.item.id)) : liveView.shownIds;
-    const invGroups = M.inventoryGroups(A.inventoryItems(actor).filter((i) => !i.packedIn), shownIds, new Set(Object.keys(targets)))
-      .map((g) => ({ ...g, items: g.items.map((i) => ({ ...i, amountTxt: i.amount !== null && (i.amount !== 1 || ['ammo', 'drug'].includes(i.type)) ? `×${i.amount}` : '', typeTxt: i.type === 'itemUpgrade' ? 'upgrade' : i.type })) }));
-    const bags = GB.bagList(actor).map((b) => ({ ...b, loadTxt: b.capacity ? `${b.load} / ${b.capacity}` : `${b.load}`,
+    // 0.3.6 Bags section: every bag on the character; clothing only when its pockets hold something (Kieran, 2026-12-20).
+    const bags = GB.bagList(actor).filter((b) => b.type !== 'clothing' || b.contents.length).map((b) => ({ ...b, loadTxt: b.capacity ? `${b.load} / ${b.capacity}` : `${b.load}`,
       contents: b.contents.map((c) => ({ ...c, qtyTxt: c.qty !== 1 ? `×${c.qty}` : '' })) }));
-    const invCount = invGroups.reduce((n, g) => n + g.items.length, 0) + bags.reduce((n, b) => n + b.contents.length, 0);
+    const bagRowIds = new Set(bags.map((b) => b.id));
+    const invGroups = M.inventoryGroups(A.inventoryItems(actor).filter((i) => !i.packedIn && !bagRowIds.has(i.id)), shownIds, new Set(Object.keys(targets)))
+      .map((g) => ({ ...g, items: g.items.map((i) => ({ ...i, amountTxt: i.amount !== null && (i.amount !== 1 || ['ammo', 'drug'].includes(i.type)) ? `×${i.amount}` : '', typeTxt: i.type === 'itemUpgrade' ? 'upgrade' : i.type })) }));
+    const invCount = invGroups.reduce((n, g) => n + g.items.length, 0);
 
     const ctxMenu = this.ctxMenu(res, pool, stashes, busy || !!tx || !!stx, locked);
 
@@ -292,7 +295,8 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
       supplies, addable, addSupply: ui.addSupply, addEmpty: ui.addSupply && !addable.length,
       supplyStashOptions: stashes.map((s) => ({ id: s.id, name: s.name, selected: s.id === supStash })),
       noRestock: busy || !!tx || !!stx || !restockPlan.ops.length, noUnload: busy || !!tx || !!stx || !unloadPlan.ops.length,
-      bags, hasBags: bags.length > 0, gobag: GB.active(),
+      bags, hasBags: bags.length > 0, gobag: GB.active(), bagsOpen: ui.bagsOpen !== false, wcOpen: ui.wcOpen !== false,
+      icons: (() => { try { return game.settings.get(A.MOD, 'showIcons'); } catch { return true; } })(),
       preview, progress: ui.progress, status: locked ? `Locked while ${actor.name} is in combat.` : ui.status,
       blockGear: busy || ed || !!tx || !!stx || !cur,
       stashes: stashes.map((s) => ({ id: s.id, name: s.name, count: A.managedItems(s, s.id).length, countTxt: ((n) => `${n} item${n === 1 ? '' : 's'}`)(A.managedItems(s, s.id).length), isDefault: s.id === this.defaultStash(stashes) })),
@@ -325,7 +329,8 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
         else if (can && !drawn && !!r.entry.concealed !== !!it.concealed) over = `→ ${r.entry.concealed ? 'Concealed' : 'Visible'} on gear up`;
       }
       return {
-        itemId: it.id, key: r ? key(r.entry) : '', name: it.name, img: it.img, uuid: doc?.uuid ?? '', where: `On ${actor.name}`, whereCls: 'on',
+        itemId: it.id, key: r ? key(r.entry) : '', name: it.name, img: it.img, uuid: doc?.uuid ?? '',
+        where: it.packedIn ? `In ${actor.items.get(it.packedIn)?.name ?? 'a bag'}` : `On ${actor.name}`, whereCls: it.packedIn ? 'bag' : 'on',
         damage: it.slot === 'shield' ? 'SHLD' : stats.damage, mag: stats.mag, equipped: drawn, over, note, live: true,
         concealLabel: !can ? "Can't conceal" : drawn ? 'In hand' : it.concealed ? 'Concealed' : 'Visible',
         concealCls: can && !drawn && it.concealed ? 'on' : '', concealDisabled: !can || drawn || busy,
@@ -334,7 +339,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const weapons = live.filter((i) => (i.slot === 'weapon' || i.slot === 'shield') && i.st !== 'owned').map(weaponRow);
     for (const r of res.filter((x) => (x.entry.slot === 'weapon' || x.entry.slot === 'shield') && !(x.item?.where === 'char' && x.item.st !== 'owned'))) {
       if (r.item?.where === 'char') shownIds.add(r.item.id);
-      weapons.push({ ghost: true, key: key(r.entry), name: r.entry.name, uuid: r.item ? this.docFor(r.item)?.uuid ?? '' : '', where: whereTxt(r.item, r.status), whereCls: whereCls(r.item),
+      weapons.push({ ghost: true, key: key(r.entry), name: r.entry.name, img: r.item ? this.docFor(r.item)?.img ?? '' : '', uuid: r.item ? this.docFor(r.item)?.uuid ?? '' : '', where: whereTxt(r.item, r.status), whereCls: whereCls(r.item),
         equipped: r.entry.st === 'equipped', over: ghostText(r), concealLabel: '', concealDisabled: true });
     }
 
@@ -366,12 +371,12 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const gear = live.filter((i) => i.slot === 'gear' && i.st === 'equipped').map((it) => {
       shownIds.add(it.id);
       const r = planOf(it); const doc = actor.items.get(it.id);
-      return { itemId: it.id, key: r ? key(r.entry) : '', name: it.name, uuid: doc?.uuid ?? '', where: `On ${actor.name}`, whereCls: 'on', equipped: true, state: 'Equipped',
+      return { itemId: it.id, key: r ? key(r.entry) : '', name: it.name, img: it.img, uuid: doc?.uuid ?? '', where: `On ${actor.name}`, whereCls: 'on', equipped: true, state: 'Equipped',
         over: cur && r && r.entry.st !== 'equipped' ? '→ Carried on gear up' : '', live: true };
     });
     for (const r of res.filter((x) => x.entry.slot === 'gear' && x.entry.st === 'equipped' && !(x.item?.where === 'char' && x.item.st === 'equipped'))) {
       if (r.item?.where === 'char') shownIds.add(r.item.id);
-      gear.push({ ghost: true, key: key(r.entry), name: r.entry.name, uuid: r.item ? this.docFor(r.item)?.uuid ?? '' : '', where: whereTxt(r.item, r.status), whereCls: whereCls(r.item), state: '', over: r.item?.where === 'char' ? '→ Equipped on gear up' : ghostText(r) });
+      gear.push({ ghost: true, key: key(r.entry), name: r.entry.name, img: r.item ? this.docFor(r.item)?.img ?? '' : '', uuid: r.item ? this.docFor(r.item)?.uuid ?? '' : '', where: whereTxt(r.item, r.status), whereCls: whereCls(r.item), state: '', over: r.item?.where === 'char' ? '→ Equipped on gear up' : ghostText(r) });
     }
     return { weapons, groups, gear, shownIds };
   }
@@ -416,14 +421,15 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (c.packed) {
       const raw = this.actor.items.get(c.itemId); const bagId = GB.packedIn(raw); if (!raw) return null;
       const items = [{ action: 'openItem', label: 'Open item sheet', uuid: raw.uuid }];
-      if (bagId) items.push({ heading: 'Now' }, { action: 'takeOut', label: `Take out of ${this.actor.items.get(bagId)?.name ?? 'the bag'} · Carried`, id: raw.id, disabled: blocked });
+      if (bagId) items.push({ heading: 'Now' }, { action: 'takeOut', label: `Take out of ${this.actor.items.get(bagId)?.name ?? 'the bag'} · Carried`, id: raw.id, disabled: blocked }, ...this.bagSub(raw, 'Move to another bag', blocked));
       return { x: c.x, y: c.y, title: raw.name, items, note: 'Packed items stay in their bag until you take them out.' };
     }
     const t = this.ctxTarget(res); if (!t) return null;
     if (t.raw) {
       const items = [{ action: 'openItem', label: 'Open item sheet', uuid: t.raw.uuid }];
-      if (t.raw.system?.equipped === 'owned') items.push({ heading: 'Now' }, { action: 'ctxCarry', label: 'Carry (on you, not equipped)', disabled: blocked });
-      return { x: c.x, y: c.y, title: t.raw.name, items, note: locked ? 'Locked while in combat.' : 'Stacks (drugs, ammo, gear) move with Supplies.' };
+      const bagLines = this.bagSub(t.raw, 'Put in bag', blocked);
+      if (bagLines.length) items.push({ heading: 'Now' }, ...bagLines);
+      return { x: c.x, y: c.y, title: t.raw.name, items, note: locked ? 'Locked while in combat.' : 'Stacks (drugs, ammo, gear) go to a Stash with Supplies.' };
     }
     const { it, r, live } = t;
     const doc = it ? this.docFor(it) : null; const items = [];
@@ -433,8 +439,12 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (it?.where === 'char') {
       if (it.st === 'equipped') items.push({ action: 'ctxKeep', label: W ? 'Put away · keep Carried' : 'Unequip · keep Carried', disabled: off });
       else items.push({ action: 'ctxEquip', label: W ? 'Draw · Equip' : 'Equip', disabled: off });
-      if (it.st === 'owned') items.push({ action: 'ctxCarry', label: 'Carry (on you, not equipped)', disabled: off });
-      for (const s of stashes) items.push({ action: 'ctxStore', label: `${it.st === 'equipped' ? 'Unequip · store' : 'Store'} in ${s.name}`, id: s.id, disabled: off, cyan: true });
+      const eq = it.st === 'equipped'; const bagged = GB.packedIn(doc);
+      if (bagged) items.push({ action: 'takeOut', label: `Take out of ${this.actor.items.get(bagged)?.name ?? 'its bag'} · Carried`, id: doc.id, disabled: off });
+      // 0.3.6: one line per destination kind; it folds out to the linked Stashes / the bags on the character.
+      items.push({ action: 'ctxSub', sub: 'stash', label: `${eq ? 'Unequip · store' : 'Store'} in a Stash`, fold: true, open: c.sub === 'stash', cyan: true, disabled: off || !stashes.length });
+      if (c.sub === 'stash') for (const s of stashes) items.push({ action: 'ctxStore', label: s.name, id: s.id, disabled: off, cyan: true, subitem: true });
+      if (doc) items.push(...this.bagSub(doc, bagged ? 'Move to another bag' : eq ? 'Unequip · put in bag' : 'Put in bag', off));
     } else if (it) {
       items.push({ action: 'ctxRetrieve', label: `Get from ${this.stashName(it.where)} and equip`, disabled: off, cyan: true });
     } else if (r) {
@@ -453,6 +463,15 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
       x: c.x, y: c.y, title: live?.name ?? r?.entry.name ?? `${t.label} (empty)`, items,
       note: locked ? 'Locked while in combat.' : 'Now = the real item changes. Loadout = only the saved plan changes.',
     };
+  }
+
+  /** 0.3.6: a fold-out "Put in bag ▸" line plus, when open, one line per bag (Go-Bag decides what fits). */
+  bagSub(doc, label, off) {
+    const opts = GB.packOptions(doc); if (!opts.length) return [];
+    const open = this.ui.ctx?.sub === 'bag';
+    const out = [{ action: 'ctxSub', sub: 'bag', label, fold: true, open, disabled: off }];
+    if (open) for (const o of opts) out.push({ action: 'ctxPack', label: o.name, why: o.ok ? '' : (o.reason || "Won't fit."), id: o.id, disabled: off || !o.ok, subitem: true });
+    return out;
   }
 
   /** Equip one item on the character now; in a one-item slot, whatever else is Equipped there becomes Carried. */
@@ -507,6 +526,9 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
   _onRender(context, options) {
     super._onRender?.(context, options);
     const el = this.element;
+    // 0.3.6: a menu with a folded-out list can run past the window's bottom edge; lift it back inside.
+    const menu = el.querySelector('.cprlm-ctx');
+    if (menu) { const box = el.getBoundingClientRect(); const m = menu.getBoundingClientRect(); const over = m.bottom - (box.bottom - 6); if (over > 0) menu.style.top = `${Math.max(4, menu.offsetTop - over)}px`; }
     el.querySelector('[name="loadoutName"]')?.addEventListener('change', (ev) => this.rename(ev.target.value));
     el.querySelector('[name="leftStash"]')?.addEventListener('change', (ev) => { this.ui.preview.leftStash = ev.target.value; this.render(); });
     el.querySelector('[name="restock"]')?.addEventListener('change', (ev) => { this.ui.preview.restock = ev.target.checked; this.render(); });
@@ -840,6 +862,8 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
   static _toggleChanges() { Object.assign(this.ui, { showChanges: !this.ui.showChanges, stashPanel: false, ctx: null }); this.render(); }
   static _toggleInventory() { this.ui.invOpen = !this.ui.invOpen; this.render(); }
+  static _toggleWeaponsCarried() { this.ui.wcOpen = this.ui.wcOpen === false; this.render(); }
+  static _toggleBags() { this.ui.bagsOpen = this.ui.bagsOpen === false; this.render(); }
   static async _linkStash(ev, el) {
     const id = this.element.querySelector(el?.dataset?.select ?? '[name="linkStash"]')?.value; const s = game.actors.get(id);
     if (!S.isStash(s) || !S.eligibleStashes(this.actor).some((x) => x.id === id)) return ui.notifications.warn(`Pick a Stash-type container that ${this.actor.name}'s player owns.`);
@@ -935,19 +959,20 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
   static _toggleSupplies() { this.ui.supOpen = this.ui.supOpen === false; this.render(); }
 
-  /* ---------------- 0.3.3: Owned → Carried ---------------- */
-  /** Anything on the character is just "on them": turn RED's Owned into Carried. */
-  async carryIds(ids) {
-    const docs = ids.map((id) => this.actor.items.get(id)).filter((i) => i && i.system?.equipped === 'owned');
-    if (!docs.length) return 0;
-    await this.actor.updateEmbeddedDocuments('Item', docs.map((i) => ({ _id: i.id, 'system.equipped': 'carried' })));
-    return docs.length;
-  }
-  static async _ctxCarry() {
+  /* ---------------- 0.3.5–0.3.6: bags (Go-Bag) ---------------- */
+  /* 0.3.6: Carry / Carry all removed; on a character Owned counts as Carried (Kieran, 2026-12-20). */
+  /** Open or close a fold-out list in the right-click menu. */
+  static _ctxSub(ev, el) { if (!this.ui.ctx) return; this.ui.ctx.sub = this.ui.ctx.sub === el.dataset.sub ? null : el.dataset.sub; this.render(); }
+  /** Put the right-clicked item into a bag on the character (Go-Bag; an Equipped item becomes Carried). */
+  static async _ctxPack(ev, el) {
+    const c = this.ui.ctx; const t = c ? this.ctxTarget() : null;
+    const doc = c?.packed ? this.actor.items.get(c.itemId) : t?.raw ?? (t?.it?.where === 'char' ? this.actor.items.get(t.it.id) : null);
+    this.ui.ctx = null;
     await this.guarded(async () => {
-      const t = this.ctxTarget(); this.ui.ctx = null; const id = t?.raw?.id ?? t?.it?.id;
-      const n = id ? await this.carryIds([id]) : 0;
-      this.ui.status = n ? `${(t.raw ?? t.it).name} is now Carried.` : 'Nothing to change.';
+      if (!doc) throw new Error('That item is no longer there.');
+      const bag = this.actor.items.get(el.dataset.id); const was = doc.system?.equipped;
+      await GB.packInto(doc, el.dataset.id);
+      this.ui.status = `${doc.name} put in ${bag?.name ?? 'the bag'}${was === 'equipped' ? '; no longer Equipped' : ''}.`;
     });
   }
   /** Take a packed item out of its bag; it stays on the character as Carried. */
@@ -957,16 +982,6 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
       const bag = this.actor.items.get(GB.packedIn(it) ?? '')?.name;
       const done = await GB.takeOut(it);
       this.ui.status = done ? `${it.name} taken out of ${bag ?? 'its bag'}; Carried.` : `${it.name} isn't in a bag.`;
-    });
-  }
-  static async _carryItem(ev, el) {
-    await this.guarded(async () => { const n = await this.carryIds([el.dataset.id]); this.ui.status = n ? `${this.actor.items.get(el.dataset.id)?.name} is now Carried.` : 'Nothing to change.'; });
-  }
-  static async _carryAll() {
-    await this.guarded(async () => {
-      const ids = A.inventoryItems(this.actor).filter((i) => i.st === 'owned').map((i) => i.id);
-      const n = await this.carryIds(ids);
-      this.ui.status = `${n} item${n === 1 ? '' : 's'} set to Carried.`;
     });
   }
 

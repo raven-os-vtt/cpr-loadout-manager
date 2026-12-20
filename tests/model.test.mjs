@@ -158,7 +158,8 @@ test('inventoryGroups hides shown items and tracked supplies', () => {
     { id: 'd', name: 'Spare Jacket', type: 'clothing', st: 'owned', key: null },
   ];
   const g = M.inventoryGroups(items, new Set(['a']), new Set(['ammo|HP Ammo']));
-  assert.deepEqual(g.map((x) => [x.st, x.items.map((i) => i.name)]), [['carried', ['Flashlight']], ['owned', ['Spare Jacket']]]);
+  // 0.3.6: no Owned group; Owned counts as Carried
+  assert.deepEqual(g.map((x) => [x.st, x.items.map((i) => i.name)]), [['carried', ['Flashlight', 'Spare Jacket']]]);
 });
 
 test('addableSupplies can exclude gear used as loadout items', () => {
@@ -172,7 +173,8 @@ test('planDiffersFromCurrent counts carried extras and state changes', () => {
   assert.equal(M.planDiffersFromCurrent(l, [pistol]), false);
   assert.equal(M.planDiffersFromCurrent(l, [pistol, shield]), true, 'carried shield not in plan');
   assert.equal(M.planDiffersFromCurrent(l, [{ ...pistol, st: 'carried' }]), true, 'state changed');
-  assert.equal(M.planDiffersFromCurrent(l, [pistol, I('cap', 'hat', 'char', 'owned')]), false, 'owned items ignored');
+  assert.equal(M.planDiffersFromCurrent(l, [pistol, I('cap', 'hat', 'char', 'owned')]), true, '0.3.6: an Owned item counts as Carried');
+  assert.equal(M.fromCurrent(M.blankLoadout('y'), [I('cap', 'hat', 'char', 'owned')]).entries[0].st, 'carried', 'copied as Carried');
 });
 
 /* 0.3.5 Go-Bag: contents ride along with their bag; packed extras stay in the bag; loadout items come out first. */

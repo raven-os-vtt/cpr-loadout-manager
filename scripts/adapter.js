@@ -1,5 +1,5 @@
 /**
- * CPR Loadout Manager 0.3.5 — the only file that knows RED's data layout,
+ * CPR Loadout Manager 0.3.6 — the only file that knows RED's data layout,
  * Foundry-version differences and other modules. Porting to V13 / RED 0.93 should touch this file.
  * Field names verified against RED-Core 0.92.4 and 0.93.2 (2026-12-18): the fields used here are identical.
  * The one RED difference that matters (install-tree flag location) is handled in native-transfer.js / supplies.js.
@@ -73,7 +73,8 @@ export function armorSP(item) {
 export function normalize(item, where) {
   return {
     id: item.id, uid: uidOf(item), name: item.name, type: item.type, img: item.img,
-    slot: slotOf(item), st: equippedOf(item), amount: Number(item.system?.amount ?? 1),
+    // 0.3.6: on a character, RED's Owned means Carried (Kieran, 2026-12-20: everything owned is on you).
+    slot: slotOf(item), st: onChar(item) && equippedOf(item) === 'owned' ? 'carried' : equippedOf(item), amount: Number(item.system?.amount ?? 1),
     concealable: concealableOf(item), concealed: concealedOf(item), where,
     packedIn: packedIn(item), bag: isBag(item),
   };
@@ -83,12 +84,15 @@ export const managedItems = (actor, where) => roots(actor).filter((i) => slotOf(
 /** Physical item types listed in the Inventory panel. Installed items (upgrades in a gun, programs in a deck) are left out. */
 export const INVENTORY_TYPES = ['weapon', 'armor', 'clothing', 'gear', 'ammo', 'drug', 'cyberdeck', 'itemUpgrade'];
 const installedSomewhere = (actor, item) => !!item.system?.isInstalled || actor.items.some((o) => o.id !== item.id && (o.system?.installedItems?.list ?? []).includes(item.id));
+/** True when the item sits on a character (not a container such as a Stash). */
+const onChar = (item) => item?.parent?.type === 'character';
+
 export function inventoryItems(actor) {
   return actor.items
     .filter((i) => INVENTORY_TYPES.includes(i.type) && !installedSomewhere(actor, i))
     .filter((i) => !(i.system?.amount !== undefined && Number(i.system.amount) === 0 && i.type === 'ammo'))
     .map((i) => ({
-      id: i.id, name: i.name, type: i.type, img: i.img, uuid: i.uuid, st: i.system?.equipped ?? 'carried', slot: slotOf(i),
+      id: i.id, name: i.name, type: i.type, img: i.img, uuid: i.uuid, st: i.system?.equipped === 'equipped' ? 'equipped' : 'carried', slot: slotOf(i), bag: isBag(i),
       amount: i.system?.amount !== undefined ? Number(i.system.amount) : null,
       key: SUPPLY_TYPES.includes(i.type) ? supplyKey(i.type, i.name) : null,
       packedIn: packedIn(i),

@@ -90,3 +90,15 @@ Record item counts on the character and the Stash before and after every step (b
 - [ ] With the RED sheet open, gear up: it takes about a second and the sheet redraws once at the end.
 - [ ] As Peon Claude owning the character and Stash: open from the sheet header, Take out, Store, Get and equip, gear up both ways.
 
+## 14. 0.3.6 round 12
+- [ ] A weapon or item set to Owned on the sheet shows as Carried in the window; no Owned group, no Carry buttons.
+- [ ] Fold Weapons · carried, Supplies, Bags and Inventory one by one: each stays in place under the one above.
+- [ ] Bags lists every bag on the character (clothing only with something in it), with contents and Take out; bags aren't repeated in Inventory.
+- [ ] STASH → "Move items between … and a Stash →" opens the transfer view; "← Back to loadout" returns.
+- [ ] Worn gear shows as cards, three across; right-click works on them.
+- [ ] Right-click a carried weapon → Store in a Stash ▸ lists the linked Stashes; pick one: it moves (counts checked).
+- [ ] Right-click an equipped item → Unequip · put in bag ▸ lists bags; one that can't take it says why; pick one that fits: it's packed and no longer Equipped.
+- [ ] Right-click a stack (drug) → Put in bag ▸ works; right-click a packed item → Move to another bag ▸ works.
+- [ ] Item icons show; the client setting turns them off.
+- [ ] As Peon Claude: the same menus and Bags section work on their own character.
+
