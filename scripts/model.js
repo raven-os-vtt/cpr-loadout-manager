@@ -1,5 +1,5 @@
 /**
- * CPR Loadout Manager 0.3.6 — pure loadout logic.
+ * CPR Loadout Manager 0.3.7 — pure loadout logic.
  * No Foundry globals in this file, so it can be tested in node (tests/model.test.mjs).
  *
  * A "normalized item" (built by adapter.normalize) looks like:

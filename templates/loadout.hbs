@@ -125,9 +125,14 @@
       {{#if bagsOpen}}
       <div class="cprlm-inv bags">
         {{#each bags}}
-        <button type="button" class="cprlm-bagrow" data-action="openItem" data-uuid="{{uuid}}" data-ctx-item="{{id}}">{{#if @root.icons}}{{#if img}}<img class="cprlm-ico" src="{{img}}" alt="" onerror="this.remove()">{{/if}}{{/if}}<span class="nm">{{name}}</span><small class="load">{{loadTxt}}</small></button>
+        <div class="cprlm-bagrow" data-ctx-item="{{id}}">
+          <button type="button" class="fold" data-action="toggleBag" data-id="{{id}}" aria-expanded="{{#if folded}}false{{else}}true{{/if}}" aria-label="{{#if folded}}Show{{else}}Hide{{/if}} what's in {{name}}"><i class="fas fa-caret-{{#if folded}}right{{else}}down{{/if}}"></i></button>
+          <button type="button" class="main" data-action="openItem" data-uuid="{{uuid}}">{{#if @root.icons}}{{#if img}}<img class="cprlm-ico" src="{{img}}" alt="" onerror="this.remove()">{{/if}}{{/if}}<span class="nm">{{name}}</span><small class="load">{{#if folded}}{{contents.length}} inside · {{/if}}{{loadTxt}}</small></button>
+        </div>
+        {{#unless folded}}
         {{#each contents}}<div class="cprlm-invline"><button type="button" class="cprlm-invrow packed" data-action="openItem" data-uuid="{{uuid}}" data-ctx-item="{{id}}" data-ctx-packed="1">{{#if @root.icons}}{{#if img}}<img class="cprlm-ico" src="{{img}}" alt="" onerror="this.remove()">{{/if}}{{/if}}<span class="nm">{{name}}</span><small>{{weight}}</small><b>{{qtyTxt}}</b></button><button type="button" class="cprlm-mini" data-action="takeOut" data-id="{{id}}" {{#if @root.busy}}disabled{{/if}} title="Take it out of {{../name}}; it stays on you as Carried">Take out</button></div>
         {{else}}<p class="cprlm-empty packed">Empty.</p>{{/each}}
+        {{/unless}}
         {{else}}<p class="cprlm-empty">No bags on {{actorName}}.</p>{{/each}}
       </div>
       {{/if}}

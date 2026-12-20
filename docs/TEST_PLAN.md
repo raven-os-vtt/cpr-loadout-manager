@@ -102,3 +102,10 @@ Record item counts on the character and the Stash before and after every step (b
 - [ ] Item icons show; the client setting turns them off.
 - [ ] As Peon Claude: the same menus and Bags section work on their own character.
 
+## 15. 0.3.7
+- [ ] Store an empty bag in a Stash that already has an item of the same name (e.g. a Carryall stack): it moves, and doesn't merge into the stack (counts and amounts checked).
+- [ ] Store an ordinary item into a Stash that has one of the same name: refused with the plain message; nothing moved.
+- [ ] Right-click a packed weapon in Bags → Draw · Equip: it leaves the bag and is Equipped; a packed gear item → Equip.
+- [ ] Scroll the left column down, right-click a row: the column stays where it was.
+- [ ] Fold a bag: its contents hide and the row says how many are inside; unfold brings them back; Bags · N still counts it.
+

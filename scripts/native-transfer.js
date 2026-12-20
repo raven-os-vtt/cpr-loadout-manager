@@ -98,7 +98,7 @@ export async function transferRoot(character,stash,{from,itemId}){
   let uid=uidOf(item);
   if(!uid){uid=`cpr-lo-${foundry.utils.randomID()}`;await source.updateEmbeddedDocuments('Item',[{_id:item.id,[`flags.${NS}.${UID_KEY}`]:uid}],{render:false});}
   assert(!destination.items.some(x=>uidOf(x)===uid), `Equipment identity already exists on ${destination.name}: ${item.name}.`);
-  assert(!destination.items.some(x=>x.type===item.type&&x.name===item.name),`A ${item.name} already exists at destination. Resolve this manually before transferring to prevent stacking/ambiguity.`);
+  assert(!destination.items.some(x=>x.type===item.type&&x.name===item.name),`${destination.name} already has a ${item.name}. RED would stack them into one, so it wasn't moved. Rename one of them or pick another Stash.`);
   const destBeforeIds=destination.items.map(x=>x.id);
   let payload=copy(source.items.get(item.id).toObject());
   delete payload._id;

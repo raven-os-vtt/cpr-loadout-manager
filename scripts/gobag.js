@@ -1,5 +1,5 @@
 /**
- * CPR Loadout Manager 0.3.6 — the only file that talks to RAVEN//OS Go-Bag (raven-os-go-bag 0.5.x).
+ * CPR Loadout Manager 0.3.7 — the only file that talks to RAVEN//OS Go-Bag (raven-os-go-bag 0.5.x).
  * Everything here works without Go-Bag: no weight, no bags, and every move goes through the native engine.
  *
  * Go-Bag rules this follows (GO_BAG_DESIGN.md, Go-Bag 0.5.3 source, 2026-12-20):
@@ -120,6 +120,9 @@ export function holdsThings(actor, item) {
   return !!api() && isBag(item) && actor.items.some((i) => i.flags?.[GOBAG]?.containedIn === item.id);
 }
 
+/** 0.3.7: every bag (empty or not) moves through Go-Bag, which never stacks it into a same-name item. */
+export const movesAsBag = (item) => !!api() && isBag(item);
+
 /**
  * Move one item between the character and a linked Stash. Same call shape as transferRoot.
  * A bag with things in it goes through Go-Bag's moveBag, contents and all. Everything else: the native engine.
@@ -128,11 +131,11 @@ export function holdsThings(actor, item) {
 export async function moveItem(character, stash, { from, itemId }) {
   const source = from === 'character' ? character : stash; const dest = source === character ? stash : character;
   const item = source.items.get(itemId);
-  if (!item || !holdsThings(source, item)) return transferRoot(character, stash, { from, itemId });
+  if (!item || !movesAsBag(item)) return transferRoot(character, stash, { from, itemId });
 
   checkTransfer(character, stash);
   if (journal(character)) throw new Error('Unfinished native transfer detected. Open Recovery before further transfers.');
-  if (dest.items.some((x) => x.type === item.type && x.name === item.name)) throw new Error(`A ${item.name} already exists at destination. Resolve this manually before transferring to prevent stacking/ambiguity.`);
+  // No same-name check here: Go-Bag copies with CPRsplitStack, so a bag never merges into a stack (0.3.7, Kieran's HQ Lockers Carryall).
   const g = api();
   const can = g.canMoveBag(source, itemId, dest);
   if (!can.ok) throw new Error(can.reason);

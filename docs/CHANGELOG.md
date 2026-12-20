@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.7 (2026-12-20) — round 12 follow-ups
+- **Bags never refused for a same-name item at the destination:** every bag (empty or not) now moves through Go-Bag, which copies without stacking. Kieran's case: storing a Carryall in a Stash that already held a stack of Carryalls was refused. Ordinary items keep the rule, with a plainer message ("<Stash> already has a <item>. RED would stack them into one, so it wasn't moved…").
+- **Equip from a bag:** right-click a packed item → `Equip` (`Draw · Equip` for weapons); Go-Bag takes it out of the bag as it's equipped.
+- **Scroll stays put:** right-clicking (or any redraw) no longer jumps the columns back to the top.
+- **Each bag folds** in the Bags section (caret on its row); folded bags show how many things are inside. Remembered per character until the page reloads.
+
 ## 0.3.6 (2026-12-20) — round 12
 - **Owned = Carried:** on a character, RED's Owned now counts as Carried everywhere in the window (Kieran: everything owned is on you). The "Owned · not on you" group, `Carry`, `Carry all` and the right-click Carry are gone. Owned weapons show under Weapons · carried; "Copy what … has on" and SET LOADOUT save them as Carried.
 - **Left column order:** Weapons · equipped, Weapons · carried (now folds), Supplies, Bags, Inventory. Folded sections no longer sink to the bottom.
