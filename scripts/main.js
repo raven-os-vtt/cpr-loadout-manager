@@ -1,5 +1,5 @@
 /**
- * CPR Loadout Manager 0.3.4 — entry point.
+ * CPR Loadout Manager 0.3.5 — entry point.
  * Settings, socket for GM-relayed art uploads, the "Loadout" sheet header button, the token right-click (HUD) button,
  * live refresh hooks.
  */

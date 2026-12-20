@@ -68,6 +68,8 @@ const verifyCopy=(sourceData,destination,destOwner)=>{
   const s=summary(destination,destOwner);
   assert(JSON.stringify(s)===JSON.stringify(sourceData),`Destination ${destination.name} differs in magazine, SP, installed items, or effects. Source retained; use Recovery.`);
 };
+/** 0.3.5: exported so gobag.js applies the same checks before a Go-Bag bag move. */
+export function checkTransfer(actor,stash){permitted(actor,stash);}
 function permitted(actor,stash){
   assert(actor?.isOwner,`No ownership of character.`);
   assert(stash?.isOwner,`No ownership of stash.`);

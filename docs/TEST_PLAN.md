@@ -76,3 +76,17 @@ Run on the **V13 test install** (`C:\FoundryV13Test`, http://localhost:30013), n
 - [ ] Pick one with a new leftover item: the window opens on that loadout with the preview, nothing has moved yet.
 - [ ] Click the vest itself: the window opens. In combat: a lock warning, nothing moves.
 - [ ] As a player (Peon Claude, owning a test character): the hover list works for their own token only.
+
+## 13. 0.3.5 Go-Bag
+Record item counts on the character and the Stash before and after every step (bag contents included).
+- [ ] LOAD bar matches Go-Bag's own number on the sheet.
+- [ ] Inventory: each bag shows load / capacity and its contents; packed items aren't listed elsewhere in Inventory.
+- [ ] Gear up a loadout without the jacket: the jacket goes to the Stash with its pockets' contents still inside; a loadout item packed in it comes out first and stays; the preview lists both; the load estimate matches the bar after.
+- [ ] Gear up a loadout with the jacket and a packed item: the jacket comes back with its contents; the packed item isn't fetched on its own ("Inside a bag").
+- [ ] A packed item not in the loadout stays in its bag at gear up (not offered for storing).
+- [ ] Right-click Store a backpack with things in it, then Stash tab: tick the backpack and one item inside, Retrieve: the backpack arrives once with everything inside.
+- [ ] Take out (button and right-click) on a packed item: it leaves the bag, Carried.
+- [ ] "Copy what … has on" leaves packed items out of the loadout.
+- [ ] With the RED sheet open, gear up: it takes about a second and the sheet redraws once at the end.
+- [ ] As Peon Claude owning the character and Stash: open from the sheet header, Take out, Store, Get and equip, gear up both ways.
+

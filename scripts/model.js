@@ -1,5 +1,5 @@
 /**
- * CPR Loadout Manager 0.3.4 — pure loadout logic.
+ * CPR Loadout Manager 0.3.5 — pure loadout logic.
  * No Foundry globals in this file, so it can be tested in node (tests/model.test.mjs).
  *
  * A "normalized item" (built by adapter.normalize) looks like:
@@ -170,7 +170,8 @@ export function toggleConcealed(loadout, key) {
  */
 export function fromCurrent(loadout, charItems) {
   const next = clone(loadout);
-  next.entries = charItems.filter((i) => i.slot && i.st !== 'owned' && (i.slot !== 'gear' || i.st === 'equipped')).map((i) => entryFromItem(i, i.st));
+  // 0.3.5: packed items belong to their bag and travel with it, so they aren't listed on their own.
+  next.entries = charItems.filter((i) => i.slot && i.st !== 'owned' && !i.packedIn && (i.slot !== 'gear' || i.st === 'equipped')).map((i) => entryFromItem(i, i.st));
   return next;
 }
 
@@ -218,13 +219,24 @@ export function planGearUp({ loadout, pool, mode, choices = {}, leftStash = null
   const missing = res.filter((r) => r.status === 'missing').map((r) => r.entry);
   const duplicate = res.filter((r) => r.status === 'duplicate').map((r) => r.entry);
   const offChar = ok.filter((r) => r.item.where !== 'char');
-  const retrieve = mode === 'stash' ? offChar.map((r) => ({ item: r.item, entry: r.entry })) : [];
+  // 0.3.5 (Go-Bag): an item packed in a bag that is moving too travels inside it (contents ride along).
+  const inMoving = (item, movingIds) => {
+    const byId = new Map(pool.filter((i) => i.where === item.where).map((i) => [i.id, i]));
+    let bag = item.packedIn; const seen = new Set();
+    while (bag && !seen.has(bag)) { if (movingIds.has(bag)) return bag; seen.add(bag); bag = byId.get(bag)?.packedIn ?? null; }
+    return null;
+  };
+  const offIds = new Set(offChar.map((r) => r.item.id));
+  const ridesIn = mode === 'stash' ? offChar.filter((r) => inMoving(r.item, offIds)) : [];
+  const retrieve = mode === 'stash' ? offChar.filter((r) => !ridesIn.includes(r)).map((r) => ({ item: r.item, entry: r.entry })) : [];
+  const ridesAlong = ridesIn.map((r) => ({ item: r.item, entry: r.entry, bag: inMoving(r.item, offIds) }));
   const skipped = mode === 'equip' ? offChar.map((r) => r.entry) : [];
   const usedIds = new Set(ok.map((r) => r.item.id));
 
   const leftovers = pool
     // Gear outside the loadout is never offered for storing: only what the loadout lists is touched.
-    .filter((i) => i.where === 'char' && i.slot && i.slot !== 'gear' && !usedIds.has(i.id))
+    // 0.3.5: a packed item is stowed, not worn: it stays in its bag (Kieran, 2026-12-20).
+    .filter((i) => i.where === 'char' && i.slot && i.slot !== 'gear' && !usedIds.has(i.id) && !i.packedIn)
     .map((item) => {
       const stack = Number(item.amount ?? 1) > 1;
       // Choices may be keyed by UID or (before a UID was assigned) by item id.
@@ -234,6 +246,9 @@ export function planGearUp({ loadout, pool, mode, choices = {}, leftStash = null
     });
 
   const store = leftovers.filter((l) => l.decision === 'store').map((l) => ({ item: l.item, to: leftStash }));
+  // A bag being stored takes its contents along, except loadout items packed in it: those come out first and stay.
+  const storeIds = new Set(store.map((s) => s.item.id));
+  const unpackFirst = pool.filter((i) => i.where === 'char' && usedIds.has(i.id) && inMoving(i, storeIds)).map((i) => ({ item: i, bag: inMoving(i, storeIds) }));
 
   // Final states, applied after the moves. `sourceId` lets the executor map retrieved copies.
   const patches = ok
@@ -248,7 +263,7 @@ export function planGearUp({ loadout, pool, mode, choices = {}, leftStash = null
       patches.push({ sourceId: l.item.id, uid: l.item.uid, name: l.item.name, st: 'carried', concealed: !!l.item.concealed, concealable: !!l.item.concealable });
     }
   }
-  return { retrieve, skipped, missing, duplicate, leftovers, store, patches, blocked: duplicate.length > 0 };
+  return { retrieve, ridesAlong, skipped, missing, duplicate, leftovers, store, unpackFirst, patches, blocked: duplicate.length > 0 };
 }
 
 /* ------------------------------------------------------------------ */

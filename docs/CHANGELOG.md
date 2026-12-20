@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.5 (2026-12-20) — Go-Bag integration, speed pass
+- **Weight from RAVEN//OS Go-Bag** (`raven-os-go-bag` 0.5.x): the LOAD bar and "Load after" use Go-Bag's API. MMuton's `window.WeightSystem` is no longer read. Without Go-Bag the bar stays hidden, as before.
+- **Bags move with what's in them.** Gear up, right-click Store / Get, the Stash tab and Equip from… send a bag that holds anything through Go-Bag's `moveBag` (journaled, verified), so its contents travel inside it. Other items still use the native engine; a single packed item arrives loose.
+- **Rules (decided 2026-12-20):** a bag's contents ride along with it and aren't listed in the loadout on their own ("Copy what … has on" and SET LOADOUT leave them out); a packed item that isn't in the loadout stays in its bag at gear up; a loadout item packed in a bag that is being stored is taken out first and stays on the character. The preview lists both ("Inside a bag", "Taken out first"). Equipping a packed item unpacks it (Go-Bag's own rule).
+- **Inventory panel:** each bag is listed with its load / capacity and contents; packed items are no longer mixed into the other groups. Each packed item has **Take out** (button and right-click): it leaves the bag and stays Carried.
+- **Stash tab:** rows say `+N inside` for a bag and `in <bag>` for a packed item. Ticking a bag and something inside it moves the bag once.
+- **Speed:** while a gear up or move runs, open sheets of the character and linked Stashes redraw once at the end instead of on every item change (RED's sheet takes ~1.4 s per redraw).
+- `module.json` recommends Go-Bag instead of MMuton's module.
+
 ## 0.3.4 (2026-12-18) — feedback round 10
 - **Quick swap from the token:** hover the token HUD's Loadout (vest) button to list the character's loadouts (the worn one is marked). Clicking one gears up right away with the remembered Keep/Store choices and no preview; a notice says what moved. If something needs a decision (an item not in the loadout with no remembered Keep/Store, something existing twice, or an interrupted transfer), the window opens on that loadout with the GEAR UP preview instead. Clicking the vest itself still opens the window.
 - **Equip only removed** (GEAR UP covers it). Footer order: GEAR UP, SET LOADOUT, Edit, Duplicate.

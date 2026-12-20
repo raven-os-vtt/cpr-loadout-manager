@@ -1,4 +1,4 @@
-/* CPR Loadout Manager 0.3.4 — neon HUD skin. Everything is scoped to .cprlm3 (this window only). */
+/* CPR Loadout Manager 0.3.5 — neon HUD skin. Everything is scoped to .cprlm3 (this window only). */
 @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap');
 
 .cprlm3 {
@@ -276,3 +276,7 @@
 #token-hud .cprlm-hud-swap button.worn img, #token-hud .cprlm-hud-swap button.worn .ph { border-color: #3fffa8; box-shadow: 0 0 6px rgba(63, 255, 168, .7); }
 #token-hud .cprlm-hud-swap button span:not(.ph) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #token-hud .cprlm-hud-swap button i { color: #3fffa8; font-size: 11px; }
+/* 0.3.5: Go-Bag bags in the Inventory panel. A bag is a cyan group; its contents sit indented under it. */
+.cprlm-inv .grp.bag { color: var(--cyan); }
+.cprlm-inv .grp.bag .load { font: 600 11px var(--head); letter-spacing: .06em; color: var(--cyan-dim); text-transform: none; }
+.cprlm-inv .cprlm-invrow.packed { padding-left: 14px; border-left: 2px solid var(--cyan-dim); }

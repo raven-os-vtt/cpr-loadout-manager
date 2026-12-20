@@ -174,3 +174,39 @@ test('planDiffersFromCurrent counts carried extras and state changes', () => {
   assert.equal(M.planDiffersFromCurrent(l, [{ ...pistol, st: 'carried' }]), true, 'state changed');
   assert.equal(M.planDiffersFromCurrent(l, [pistol, I('cap', 'hat', 'char', 'owned')]), false, 'owned items ignored');
 });
+
+/* 0.3.5 Go-Bag: contents ride along with their bag; packed extras stay in the bag; loadout items come out first. */
+test('go-bag: item packed in a retrieved bag rides along instead of moving alone', () => {
+  const bp = { ...I('pack', 'weapon', 'apt'), type: 'gear', slot: 'gear', bag: true };
+  const gun = I('holdout', 'weapon', 'apt', 'carried', { packedIn: 'pack' });
+  const p0 = [bp, gun, I('vest', 'armorBody', 'char', 'equipped')];
+  const l = { ...M.blankLoadout('Run'), entries: [M.entryFromItem(bp, 'carried'), M.entryFromItem(gun, 'carried'), M.entryFromItem(p0[2], 'equipped')] };
+  const p = M.planGearUp({ loadout: l, pool: p0, mode: 'stash', leftStash: 'apt' });
+  assert.deepEqual(p.retrieve.map((r) => r.item.id), ['pack']);
+  assert.deepEqual(p.ridesAlong.map((r) => [r.item.id, r.bag]), [['holdout', 'pack']]);
+  assert.ok(p.patches.some((x) => x.sourceId === 'holdout'), 'ride-along still gets its loadout state');
+});
+
+test('go-bag: packed extra is not a leftover; a stored bag gives back loadout items first', () => {
+  const jacket = I('jacket', 'jacket', 'char', 'equipped', { bag: true });
+  const spare = I('spare', 'weapon', 'char', 'carried', { packedIn: 'jacket' });
+  const keepGun = I('keep', 'weapon', 'char', 'carried', { packedIn: 'jacket' });
+  const p0 = [jacket, spare, keepGun];
+  const l = { ...M.blankLoadout('Formal'), entries: [M.entryFromItem(keepGun, 'carried')] };
+  const p = M.planGearUp({ loadout: l, pool: p0, mode: 'stash', leftStash: 'apt', defaultChoice: 'store' });
+  assert.deepEqual(p.leftovers.map((x) => x.item.id), ['jacket']);
+  assert.deepEqual(p.store.map((s) => s.item.id), ['jacket']);
+  assert.deepEqual(p.unpackFirst.map((u) => [u.item.id, u.bag]), [['keep', 'jacket']]);
+});
+
+test('go-bag: without bags the plan is unchanged', () => {
+  const p = M.planGearUp({ loadout: street, pool, mode: 'stash', leftStash: 'apt', choices: { 'u-tee': 'keep' } });
+  assert.deepEqual(p.ridesAlong, []); assert.deepEqual(p.unpackFirst, []);
+});
+
+test('go-bag: copying what you have on leaves packed items to their bag', () => {
+  const pack = { ...I('pack', 'weapon', 'char', 'equipped'), type: 'gear', slot: 'gear', bag: true };
+  const knife = I('knife', 'weapon', 'char', 'carried', { packedIn: 'pack' });
+  const l = M.fromCurrent(M.blankLoadout('x'), [pack, knife, I('bat', 'weapon', 'char')]);
+  assert.deepEqual(l.entries.map((e) => e.name), ['pack', 'bat']);
+});

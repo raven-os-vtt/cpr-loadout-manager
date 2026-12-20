@@ -2,7 +2,7 @@
   "id": "cpr-loadout-manager",
   "title": "Cyberpunk RED — Loadout & Equipment Manager",
   "description": "Paper-doll loadouts for Cyberpunk RED: gear up from native RED Stashes, supplies with restock targets, concealment, loadout art (with player uploads) and an optional weight readout. No Item Piles.",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "authors": [
     {
       "name": "Cyberpunk RED campaign custom module (Kieran)"
@@ -26,9 +26,9 @@
     ],
     "recommends": [
       {
-        "id": "mmutons-cyberpunk-red-weight-system",
+        "id": "raven-os-go-bag",
         "type": "module",
-        "reason": "Shows a carry-load bar and the load after gearing up."
+        "reason": "Carry load, bags and backpack contents: the load bar, load after gearing up, and bags that move with what is in them."
       },
       {
         "id": "token-variants",

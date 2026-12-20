@@ -124,8 +124,13 @@
         {{#each invGroups}}
         <div class="grp">{{label}}{{#if owned}}<button type="button" class="cprlm-mini" data-action="carryAll" {{#if ../busy}}disabled{{/if}} title="Set everything here to Carried">Carry all</button>{{/if}}</div>
         {{#each items}}<div class="cprlm-invline"><button type="button" class="cprlm-invrow" data-action="openItem" data-uuid="{{uuid}}" data-ctx-item="{{id}}"><span class="nm">{{name}}</span><small>{{typeTxt}}</small><b>{{amountTxt}}</b></button>{{#if ../owned}}<button type="button" class="cprlm-mini" data-action="carryItem" data-id="{{id}}" {{#if ../../busy}}disabled{{/if}}>Carry</button>{{/if}}</div>{{/each}}
-        {{else}}<p class="cprlm-empty">Nothing else on {{actorName}}.</p>{{/each}}
-        <p class="cprlm-note">Backpack contents come with the go-bag module.</p>
+        {{else}}{{#unless hasBags}}<p class="cprlm-empty">Nothing else on {{actorName}}.</p>{{/unless}}{{/each}}
+        {{#each bags}}
+        <div class="grp bag">{{name}}<small class="load">{{loadTxt}}</small></div>
+        {{#each contents}}<div class="cprlm-invline"><button type="button" class="cprlm-invrow packed" data-action="openItem" data-uuid="{{uuid}}" data-ctx-item="{{id}}" data-ctx-packed="1"><span class="nm">{{name}}</span><small>{{weight}}</small><b>{{qtyTxt}}</b></button><button type="button" class="cprlm-mini" data-action="takeOut" data-id="{{id}}" {{#if ../../busy}}disabled{{/if}} title="Take it out of {{../name}}; it stays on you as Carried">Take out</button></div>
+        {{else}}<p class="cprlm-empty">Empty.</p>{{/each}}
+        {{/each}}
+        {{#unless gobag}}<p class="cprlm-note">Bags and their contents show here when Go-Bag is active.</p>{{/unless}}
       </div>
       {{/if}}
     </div>
@@ -225,7 +230,7 @@
       <div class="col" data-drop="charCol">
         <h2 class="cprlm-hd">On {{actorName}}</h2>
         <div class="cprlm-scroll list">
-          {{#each onList}}<label class="cprlm-row" data-uuid="{{uuid}}"><input type="checkbox" name="picked" value="{{id}}" {{#if on}}checked{{/if}}><span class="nm">{{name}}</span><small>{{slot}} · {{st}}</small></label>{{else}}<p class="cprlm-empty">Nothing to move.</p>{{/each}}
+          {{#each onList}}<label class="cprlm-row" data-uuid="{{uuid}}"><input type="checkbox" name="picked" value="{{id}}" {{#if on}}checked{{/if}}><span class="nm">{{name}}</span><small>{{slot}} · {{st}}{{bagTxt}}</small></label>{{else}}<p class="cprlm-empty">Nothing to move.</p>{{/each}}
         </div>
       </div>
       <div class="mid">
@@ -236,7 +241,7 @@
       <div class="col stashcol" data-drop="stashCol">
         <div class="cprlm-hdrow"><h2 class="cprlm-hd cyan">In</h2><select name="stashView">{{#each stashViewOptions}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></div>
         <div class="cprlm-scroll list">
-          {{#each inList}}<label class="cprlm-row stash" data-uuid="{{uuid}}"><input type="checkbox" name="picked" value="{{id}}" {{#if on}}checked{{/if}}><span class="nm">{{name}}</span><small>{{slot}}</small></label>{{/each}}
+          {{#each inList}}<label class="cprlm-row stash" data-uuid="{{uuid}}"><input type="checkbox" name="picked" value="{{id}}" {{#if on}}checked{{/if}}><span class="nm">{{name}}</span><small>{{slot}}{{bagTxt}}</small></label>{{/each}}
           {{#if inEmpty}}<p class="cprlm-empty">This Stash is empty.</p>{{/if}}
         </div>
       </div>

@@ -1,11 +1,12 @@
 /**
- * CPR Loadout Manager 0.3.4 — the only file that knows RED's data layout,
+ * CPR Loadout Manager 0.3.5 — the only file that knows RED's data layout,
  * Foundry-version differences and other modules. Porting to V13 / RED 0.93 should touch this file.
  * Field names verified against RED-Core 0.92.4 and 0.93.2 (2026-12-18): the fields used here are identical.
  * The one RED difference that matters (install-tree flag location) is handled in native-transfer.js / supplies.js.
  */
 import { supplyKey, SUPPLY_TYPES } from './model.js';
 import { roots, uidOf } from './native-transfer.js';
+import { packedIn, isBag } from './gobag.js';
 
 export const MOD = 'cpr-loadout-manager';
 export const NS = 'world';
@@ -74,6 +75,7 @@ export function normalize(item, where) {
     id: item.id, uid: uidOf(item), name: item.name, type: item.type, img: item.img,
     slot: slotOf(item), st: equippedOf(item), amount: Number(item.system?.amount ?? 1),
     concealable: concealableOf(item), concealed: concealedOf(item), where,
+    packedIn: packedIn(item), bag: isBag(item),
   };
 }
 export const managedItems = (actor, where) => roots(actor).filter((i) => slotOf(i)).map((i) => normalize(i, where));
@@ -89,6 +91,7 @@ export function inventoryItems(actor) {
       id: i.id, name: i.name, type: i.type, img: i.img, uuid: i.uuid, st: i.system?.equipped ?? 'carried', slot: slotOf(i),
       amount: i.system?.amount !== undefined ? Number(i.system.amount) : null,
       key: SUPPLY_TYPES.includes(i.type) ? supplyKey(i.type, i.name) : null,
+      packedIn: packedIn(i),
     }));
 }
 
@@ -114,23 +117,32 @@ export const inCombat = (actor) => game.combats.some((c) => c.started && c.comba
 
 /* ---------------- weight (MMuton's Cyberpunk RED Weight System) ---------------- */
 
-export const WEIGHT_MOD = 'mmutons-cyberpunk-red-weight-system';
-const WS = () => (game.modules.get(WEIGHT_MOD)?.active ? globalThis.WeightSystem : null);
+/* ---------------- speed (0.3.5) ---------------- */
 
-/** {current, max, percentage, status} straight from the weight module, or null if it isn't active. */
-export function actorLoad(actor) {
-  try { return WS()?.calculateActorWeightSync?.(actor) ?? null; } catch (e) { console.warn(`[${MOD}] weight module call failed`, e); return null; }
+/**
+ * While a batch of moves runs, open sheets of these actors don't redraw on every item change (RED's
+ * character sheet takes ~1.4 s per redraw, measured 2026-12-18). Each held sheet redraws once at the end.
+ * Returns release(). Only sheets already open are held; nothing else about them changes.
+ */
+export function holdSheets(actors) {
+  const uuids = new Set(actors.filter(Boolean).map((a) => a.uuid));
+  const pool = new Set([...(foundry.applications?.instances?.values?.() ?? []), ...Object.values(ui.windows ?? {})]);
+  const held = [];
+  for (const app of pool) {
+    const doc = app.document ?? app.object ?? app.actor;
+    if (doc?.documentName !== 'Actor' || !uuids.has(doc.uuid) || !app.rendered || app.constructor?.name === 'LoadoutApp') continue;
+    const own = Object.prototype.hasOwnProperty.call(app, 'render'); const orig = app.render;
+    const h = { app, own, orig, wanted: false };
+    app.render = function () { h.wanted = true; return Promise.resolve(this); };
+    held.push(h);
+  }
+  return () => {
+    for (const h of held) {
+      if (h.own) h.app.render = h.orig; else delete h.app.render;
+      if (h.wanted) { try { h.app.render(); } catch (e) { console.warn(`[${MOD}] sheet redraw`, e); } }
+    }
+  };
 }
 
-/** Carried weight of one item as the weight module counts it (0 if unavailable). */
-export function itemLoad(item) {
-  try { return Number(WS()?.getItemWeight?.(item) ?? 0); } catch { return 0; }
-}
-
-/** Raw weight of one unit, from the weight module's flag. */
-export const unitWeight = (item) => Number(item?.getFlag?.(WEIGHT_MOD, 'weight')?.value ?? 0);
-
-/** Equipped weapon / armor factor from the weight module's setting. */
-export function equippedFactor() {
-  try { return Number(game.settings.get(WEIGHT_MOD, 'equippedWeaponWeight') ?? 1); } catch { return 1; }
-}
+/* Weight and bags come from RAVEN//OS Go-Bag (0.3.5); see gobag.js. MMuton's window.WeightSystem is gone. */
+export { actorLoad, itemLoad, movingLoad, looseLoad, equippedFactor } from './gobag.js';
