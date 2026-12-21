@@ -1,11 +1,12 @@
-/* CPR Loadout Manager 0.3.9 — neon HUD skin. Everything is scoped to .cprlm3 (this window only). */
+/* RAVEN//OS — Loadout Manager 0.3.11 — neon HUD skin. Everything is scoped to .cprlm3 (this window only). */
 @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap');
 
 .cprlm3 {
-  --red: #ff4655; --red-dim: #7a2531; --red-deep: #3f141b; --cyan: #5ef6ff; --cyan-dim: #145a63;
-  --amber: #ffa940; --amber-dim: #6b4413; /* 0.3.8: Stashes / storage elsewhere */
-  --yellow: #fcee0a; --green: #3fffa8; --purple: #c79bff;
-  --bg: #0b0608; --panel: #170b0e; --panel2: #120709; --text: #f5e9ea; --soft: #e8c9cd; --muted: #c98d96; --dim: #7d4a53;
+  /* 0.3.11: the RAVEN//OS tokens from Interface Core when it is installed; the same values here when it isn't. */
+  --red: var(--ros-red, #ff4655); --red-dim: var(--ros-red-dim, #7a2531); --red-deep: var(--ros-red-deep, #3f141b); --cyan: var(--ros-cyan, #5ef6ff); --cyan-dim: var(--ros-cyan-dim, #145a63);
+  --amber: var(--ros-amber, #ffa940); --amber-dim: var(--ros-amber-dim, #6b4413); /* 0.3.8: Stashes / storage elsewhere */
+  --yellow: var(--ros-yellow, #fcee0a); --green: var(--ros-green, #3fffa8); --purple: var(--ros-purple, #c79bff);
+  --bg: var(--ros-bg, #0b0608); --panel: var(--ros-panel, #170b0e); --panel2: var(--ros-panel2, #120709); --text: var(--ros-text, #f5e9ea); --soft: var(--ros-soft, #e8c9cd); --muted: var(--ros-muted, #c98d96); --dim: var(--ros-dim, #7d4a53);
   --head: Rajdhani, 'Arial Narrow', sans-serif;
 }
 .cprlm3 .window-content { padding: 0; background: var(--bg); color: var(--text); overflow: hidden; }

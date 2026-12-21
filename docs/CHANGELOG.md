@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.11 (2026-12-21) — under the RAVEN//OS umbrella
+- **Title: "RAVEN//OS — Loadout Manager"** (module ID unchanged).
+- **Keeps its own look under Pneuma Visual Tools' window skin.** With a Visual Tools window skin on (or Interface Core's Turn all on), GEAR UP lost its yellow and the tabs, chips and slot cards took Visual Tools' button colours. The window now carries Interface Core's `ros-shield` class, which rolls that skin back inside it. Needs RAVEN//OS Interface Core 0.8.0+ (recommended, not required); without it nothing changes.
+- **Colour tokens come from Interface Core** when it is installed (`var(--ros-red, #ff4655)` and so on: same values, so nothing looks different).
+
 ## 0.3.10 (2026-12-20) — Kieran's window checks
 - **Bag lines are cyan in the right-click menu:** Put in bag / Unequip · put in bag / Move to another bag, the bag list under them, and Take out of <bag>. Stash lines stay amber.
 - **Narrow windows:** the window stops shrinking at 800 × 560 (smaller let the footer cover the columns); the middle figure gives way before the gear columns; worn-gear cards drop to two across when the right column is narrow.

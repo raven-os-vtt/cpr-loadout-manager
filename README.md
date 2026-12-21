@@ -18,6 +18,8 @@ The Loadout Manager needs only Foundry and RED-Core. It **recommends** [RAVEN//O
 
 Go-Bag works on its own too (weight and bags on RED's sheets). Our own campaign runs both together.
 
+It also **recommends** [RAVEN//OS — Interface Core](https://github.com/raven-os-vtt/raven-os-interface-core) (0.8.0+): with it, the Loadout window keeps its own look when a player uses Pneuma Visual Tools' window skin, and it takes its colours from the shared RAVEN//OS tokens.
+
 ## Install
 
 In Foundry: **Add-on Modules → Install Module**, paste this manifest URL:

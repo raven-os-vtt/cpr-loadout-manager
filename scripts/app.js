@@ -71,7 +71,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   static DEFAULT_OPTIONS = {
-    classes: ['cprlm3'],
+    classes: ['cprlm3', 'ros-shield'], // ros-shield: RAVEN//OS Interface Core keeps Pneuma's window skin off this window (0.3.11)
     tag: 'div',
     window: { title: 'Loadout', icon: 'fas fa-vest', resizable: true },
     position: { width: 1140, height: 830 },
