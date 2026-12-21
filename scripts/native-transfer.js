@@ -73,7 +73,9 @@ export function checkTransfer(actor,stash){permitted(actor,stash);}
 function permitted(actor,stash){
   assert(actor?.isOwner,`No ownership of character.`);
   assert(stash?.isOwner,`No ownership of stash.`);
-  assert(stash.type==='container',`Linked storage must be a native RED Container Actor.`);
+  // 0.3.12: or a promoted vehicle with Go-Bag cargo (RED mook; same createEmbeddedDocuments path as a character).
+  const vehicle=(()=>{try{return !!game.modules.get('raven-os-go-bag')?.api?.isVehicle?.(stash);}catch{return false;}})();
+  assert(stash.type==='container'||vehicle,`Linked storage must be a native RED Container Actor or a vehicle with Go-Bag cargo.`);
   assert(actor.id!==stash.id,`Cannot transfer to the same Actor.`);
   const problem=versionGate();
   assert(!problem,problem);

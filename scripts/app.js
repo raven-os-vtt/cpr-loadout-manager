@@ -1,5 +1,5 @@
 /**
- * CPR Loadout Manager 0.3.10 — the Loadout window (ApplicationV2 + Handlebars).
+ * CPR Loadout Manager 0.3.12 — the Loadout window (ApplicationV2 + Handlebars).
  * Re-renders in place; refreshes live from item / actor / combat hooks (see main.js).
  */
 import * as M from './model.js';
@@ -317,7 +317,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
       icons: (() => { try { return game.settings.get(A.MOD, 'showIcons'); } catch { return true; } })(),
       preview, progress: ui.progress, status: locked ? `Locked while ${actor.name} is in combat.` : ui.status,
       blockGear: busy || ed || !!tx || !!stx || !cur,
-      stashes: stashes.map((s) => ({ id: s.id, name: s.name, count: A.managedItems(s, s.id).length, countTxt: ((n) => `${n} item${n === 1 ? '' : 's'}`)(A.managedItems(s, s.id).length), isDefault: s.id === this.defaultStash(stashes) })),
+      stashes: stashes.map((s) => ({ id: s.id, name: s.name, car: GB.isVehicle(s), count: A.managedItems(s, s.id).length, countTxt: ((n) => `${n} item${n === 1 ? '' : 's'}`)(A.managedItems(s, s.id).length), isDefault: s.id === this.defaultStash(stashes) })),
       stashCount: stashes.length, noStash: !stashes.length,
       ...this.stashTabContext(stashes, busy || !!tx || !!stx),
     };
@@ -536,7 +536,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
     return {
       stashView: ui.stashView, stashViewName: view?.name ?? '',
       stashViewOptions: stashes.map((s) => ({ id: s.id, name: s.name, selected: s.id === ui.stashView })),
-      linkOptions: S.eligibleStashes(this.actor).filter((s) => !linked.has(s.id)).map((s) => ({ id: s.id, name: s.name })),
+      linkOptions: S.eligibleStashes(this.actor).filter((s) => !linked.has(s.id)).map((s) => ({ id: s.id, name: GB.isVehicle(s) ? `${s.name} (vehicle)` : s.name })),
       onList, inList, inEmpty: !inList.length,
       noStore: blocked || !view || !onList.some((r) => r.on), noRetrieve: blocked || !view || !inList.some((r) => r.on),
     };
@@ -898,7 +898,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static _toggleBags() { this.ui.bagsOpen = this.ui.bagsOpen === false; this.render(); }
   static async _linkStash(ev, el) {
     const id = this.element.querySelector(el?.dataset?.select ?? '[name="linkStash"]')?.value; const s = game.actors.get(id);
-    if (!S.isStash(s) || !S.eligibleStashes(this.actor).some((x) => x.id === id)) return ui.notifications.warn(`Pick a Stash-type container that ${this.actor.name}'s player owns.`);
+    if (!S.isStash(s) || !S.eligibleStashes(this.actor).some((x) => x.id === id)) return ui.notifications.warn(`Pick a Stash-type container or a vehicle that ${this.actor.name}'s player owns.`);
     await S.setStashIds(this.actor, [...S.stashIds(this.actor), id]);
     this.ui.stashView = id; this.status(`Linked ${s.name}.`);
   }

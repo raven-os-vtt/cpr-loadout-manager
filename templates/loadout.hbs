@@ -32,7 +32,7 @@
     {{#each stashes}}
     <div class="cprlm-stashrow">
       <button type="button" class="star {{#if isDefault}}on{{/if}}" data-action="defaultStashSet" data-id="{{id}}" title="Default for leftovers and supplies" aria-label="Make {{name}} the default Stash">{{#if isDefault}}★{{else}}☆{{/if}}</button>
-      <span class="nm">{{name}} <small>· {{countTxt}}</small></span>
+      <span class="nm">{{#if car}}<i class="fas fa-car" aria-hidden="true"></i> {{/if}}{{name}} <small>· {{countTxt}}</small></span>
       <button type="button" class="cprlm-mini amber" data-action="openStash" data-id="{{id}}">Open</button>
       <button type="button" class="cprlm-mini bad" data-action="unlinkStash" data-id="{{id}}" aria-label="Unlink {{name}}">×</button>
     </div>
@@ -237,7 +237,7 @@
   {{#if tabStash}}
   <section class="cprlm-stash">
     <div class="cprlm-stashhead">
-      {{#each stashes}}<span class="cprlm-stashchip"><button type="button" data-action="openStash" data-id="{{id}}"><i class="fas fa-box"></i> {{name}} · {{count}}</button><button type="button" class="x" data-action="unlinkStash" data-id="{{id}}" aria-label="Unlink {{name}}">×</button></span>{{/each}}
+      {{#each stashes}}<span class="cprlm-stashchip"><button type="button" data-action="openStash" data-id="{{id}}"><i class="fas {{#if car}}fa-car{{else}}fa-box{{/if}}"></i> {{name}} · {{count}}</button><button type="button" class="x" data-action="unlinkStash" data-id="{{id}}" aria-label="Unlink {{name}}">×</button></span>{{/each}}
       <span class="link">
         <label class="sr" for="cprlm-link">Stash to link</label>
         <select id="cprlm-link" name="linkStash">{{#each linkOptions}}<option value="{{id}}">{{name}}</option>{{else}}<option value="">No other Containers you own</option>{{/each}}</select>

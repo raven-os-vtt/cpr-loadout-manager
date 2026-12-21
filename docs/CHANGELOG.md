@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.12 (2026-12-21) — a player's car as a Stash
+- **Vehicles link like Stashes** (Kieran: linked, and everything a Stash can do). STASH → + Link now also lists promoted Scene Tools vehicles the character's player owns, marked "(vehicle)"; linked cars show a car icon. Store in / Get from and equip, the transfer view, gear up (as the leftover Stash or a source) and supplies all work with a car.
+- Needs RAVEN//OS Go-Bag 0.7.0+ (vehicle cargo). Go-Bag puts whatever arrives into a compartment (Trunk, Glovebox) and keeps it Carried; a bag moves with its contents.
+- Only the car's cargo is listed and moved: compartments, the armored chassis and mounted (Equipped) weapons stay with the vehicle.
+- The transfer engine accepts a vehicle (a RED mook Actor, same item-creation path as a character) as well as a Container Actor.
+
 ## 0.3.11 (2026-12-21) — under the RAVEN//OS umbrella
 - **Title: "RAVEN//OS — Loadout Manager"** (module ID unchanged).
 - **Keeps its own look under Pneuma Visual Tools' window skin.** With a Visual Tools window skin on (or Interface Core's Turn all on), GEAR UP lost its yellow and the tabs, chips and slot cards took Visual Tools' button colours. The window now carries Interface Core's `ros-shield` class, which rolls that skin back inside it. Needs RAVEN//OS Interface Core 0.8.0+ (recommended, not required); without it nothing changes.

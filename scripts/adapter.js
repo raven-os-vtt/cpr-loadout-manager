@@ -1,12 +1,12 @@
 /**
- * CPR Loadout Manager 0.3.10 — the only file that knows RED's data layout,
+ * CPR Loadout Manager 0.3.12 — the only file that knows RED's data layout,
  * Foundry-version differences and other modules. Porting to V13 / RED 0.93 should touch this file.
  * Field names verified against RED-Core 0.92.4 and 0.93.2 (2026-12-18): the fields used here are identical.
  * The one RED difference that matters (install-tree flag location) is handled in native-transfer.js / supplies.js.
  */
 import { supplyKey, SUPPLY_TYPES } from './model.js';
 import { roots, uidOf } from './native-transfer.js';
-import { packedIn, isBag } from './gobag.js';
+import { packedIn, isBag, isVehicle, isCargo } from './gobag.js';
 
 export const MOD = 'cpr-loadout-manager';
 export const NS = 'world';
@@ -79,7 +79,9 @@ export function normalize(item, where) {
     packedIn: packedIn(item), bag: isBag(item),
   };
 }
-export const managedItems = (actor, where) => roots(actor).filter((i) => slotOf(i)).map((i) => normalize(i, where));
+/** 0.3.12: on a vehicle, only its cargo (no compartments, chassis or mounted weapons). */
+const cargoOnly = (actor) => (isVehicle(actor) ? (i) => isCargo(i) : () => true);
+export const managedItems = (actor, where) => roots(actor).filter((i) => slotOf(i)).filter(cargoOnly(actor)).map((i) => normalize(i, where));
 
 /** Physical item types listed in the Inventory panel. Installed items (upgrades in a gun, programs in a deck) are left out. */
 export const INVENTORY_TYPES = ['weapon', 'armor', 'clothing', 'gear', 'ammo', 'drug', 'cyberdeck', 'itemUpgrade'];
@@ -90,6 +92,7 @@ const onChar = (item) => item?.parent?.type === 'character';
 export function inventoryItems(actor) {
   return actor.items
     .filter((i) => INVENTORY_TYPES.includes(i.type) && !installedSomewhere(actor, i))
+    .filter(cargoOnly(actor))
     .filter((i) => !(i.system?.amount !== undefined && Number(i.system.amount) === 0 && i.type === 'ammo'))
     .map((i) => ({
       id: i.id, name: i.name, type: i.type, img: i.img, uuid: i.uuid, st: i.system?.equipped === 'equipped' ? 'equipped' : 'carried', slot: slotOf(i), bag: isBag(i),

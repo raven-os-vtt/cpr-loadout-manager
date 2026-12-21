@@ -1,17 +1,19 @@
 /**
- * CPR Loadout Manager 0.3.10 — reading and writing actor flags.
+ * CPR Loadout Manager 0.3.12 — reading and writing actor flags.
  * New keys only; the 0.2.x keys are read for migration and never changed, so rolling back
  * to 0.2.3 still finds its own data.
  */
 import { NS, KEYS, managedItems, slotOf } from './adapter.js';
 import { migratePreset, SCHEMA } from './model.js';
 import { roots, uidOf, setFlagQuiet } from './native-transfer.js';
+import { isVehicle } from './gobag.js';
 
 const clone = (x) => foundry.utils.deepClone(x);
 
 /* ---------------- Stashes ---------------- */
 
-export const isStash = (a) => !!(a?.documentName === 'Actor' && a.type === 'container' && (a.isOwner || game.user.isGM));
+/** A Stash: a RED Container Actor, or (0.3.12) a promoted Scene Tools vehicle with Go-Bag cargo. */
+export const isStash = (a) => !!(a?.documentName === 'Actor' && (a.type === 'container' || isVehicle(a)) && (a.isOwner || game.user.isGM));
 
 /** Linked Stash ids, seeded once from the 0.2.x single link. */
 export function stashIds(actor) {
@@ -32,8 +34,8 @@ export function eligibleStashes(actor) {
   const players = actor ? game.users.filter((u) => !u.isGM && actor.testUserPermission(u, 'OWNER')) : [];
   const canUse = (s) => (players.length ? players.some((u) => s.testUserPermission(u, 'OWNER')) : s.isOwner);
   return game.actors.contents
-    .filter((s) => s.type === 'container' && containerType(s) === 'stash' && canUse(s) && (s.isOwner || game.user.isGM))
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .filter((s) => ((s.type === 'container' && containerType(s) === 'stash') || isVehicle(s)) && canUse(s) && (s.isOwner || game.user.isGM))
+    .sort((a, b) => (isVehicle(a) - isVehicle(b)) || a.name.localeCompare(b.name));
 }
 
 /* ---------------- Loadouts ---------------- */

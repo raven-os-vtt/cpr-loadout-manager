@@ -1,5 +1,5 @@
 /**
- * CPR Loadout Manager 0.3.10 — the only file that talks to RAVEN//OS Go-Bag (raven-os-go-bag 0.5.x).
+ * CPR Loadout Manager 0.3.12 — the only file that talks to RAVEN//OS Go-Bag (raven-os-go-bag 0.5.x).
  * Everything here works without Go-Bag: no weight, no bags, and every move goes through the native engine.
  *
  * Go-Bag rules this follows (GO_BAG_DESIGN.md, Go-Bag 0.5.3 source, 2026-12-20):
@@ -23,6 +23,19 @@ export function api() {
   return m?.active && m.api ? m.api : null;
 }
 export const active = () => !!api();
+
+/* 0.3.12: a player's car as a Stash. Go-Bag 0.7.0 turns promoted Scene Tools vehicles (RED mook Actors)
+ * into cargo holders: compartments (Trunk, Glovebox) are gear items flagged `compartment`; anything created
+ * on the vehicle is put away by Go-Bag and kept Carried. Equipped items on a vehicle are mounted parts. */
+export const isVehicle = (actor) => { try { return !!api()?.isVehicle?.(actor); } catch { return false; } };
+/** An item on a vehicle the Loadout Manager may list and move: not a compartment, not the chassis, not mounted. */
+export function isCargo(item) {
+  const f = item?.flags ?? {};
+  if (f[GOBAG]?.compartment === true) return false;
+  if (f['pneuma-scenetools']?.armoredChassis) return false;
+  if (item?.system?.equipped === 'equipped' && !packedIn(item)) return false;
+  return true;
+}
 
 /** The bag this item is packed in on its own Actor, or null. A tag pointing at a missing bag doesn't count. */
 export function packedIn(item) {
