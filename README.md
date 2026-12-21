@@ -5,6 +5,19 @@ Paper-doll loadouts and an in-play inventory manager for **Cyberpunk RED** (RED-
 - Foundry V12–V13, RED-Core 0.92.4 / 0.93.2 (built and tested for V13).
 - Details: [`docs/README.md`](docs/README.md) · changes: [`docs/CHANGELOG.md`](docs/CHANGELOG.md) · test plan: [`docs/TEST_PLAN.md`](docs/TEST_PLAN.md).
 
+## Works on its own, better with Go-Bag
+
+The Loadout Manager needs only Foundry and RED-Core. It **recommends** [RAVEN//OS — Go-Bag](https://github.com/raven-os-vtt/raven-os-go-bag) (carry weight and bags) and is built to run with it:
+
+| | Loadout Manager alone | With Go-Bag |
+|---|---|---|
+| Loadouts, gear up from Stashes, supplies, concealment, art, token quick swap | ✓ | ✓ |
+| LOAD bar and "load after" in the gear-up preview | – | ✓ |
+| Bags section: what's in each bag, Take out, Put in bag, Equip from a bag | – | ✓ |
+| Bags move to and from Stashes with everything inside | – | ✓ |
+
+Go-Bag works on its own too (weight and bags on RED's sheets). Our own campaign runs both together.
+
 ## Install
 
 In Foundry: **Add-on Modules → Install Module**, paste this manifest URL:
