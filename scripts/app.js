@@ -1,5 +1,5 @@
 /**
- * CPR Loadout Manager 0.3.9 — the Loadout window (ApplicationV2 + Handlebars).
+ * CPR Loadout Manager 0.3.10 — the Loadout window (ApplicationV2 + Handlebars).
  * Re-renders in place; refreshes live from item / actor / combat hooks (see main.js).
  */
 import * as M from './model.js';
@@ -348,7 +348,8 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
       }
       return {
         itemId: it.id, key: r ? key(r.entry) : '', name: it.name, img: it.img, uuid: doc?.uuid ?? '',
-        where: it.packedIn ? `In ${actor.items.get(it.packedIn)?.name ?? 'a bag'}` : `On ${actor.name}`, whereCls: it.packedIn ? 'bag' : 'on',
+        // 0.3.10: a carried row only says where when it's in a bag ("On <character>" cut the names short).
+        where: it.packedIn ? `In ${actor.items.get(it.packedIn)?.name ?? 'a bag'}` : drawn ? `On ${actor.name}` : '', whereCls: it.packedIn ? 'bag' : 'on',
         damage: it.slot === 'shield' ? 'SHLD' : stats.damage, mag: stats.mag, equipped: drawn, over, note, live: true,
         concealLabel: !can ? "Can't conceal" : drawn ? 'In hand' : it.concealed ? 'Concealed' : 'Visible',
         concealCls: can && !drawn && it.concealed ? 'on' : '', concealDisabled: !can || drawn || busy,
@@ -443,7 +444,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
       const canEquip = !!A.slotOf(raw) && raw.system?.equipped !== undefined;
       if (bagId) items.push({ heading: 'Now' },
         ...(canEquip ? [{ action: 'equipPacked', label: raw.type === 'weapon' ? 'Draw · Equip' : 'Equip', id: raw.id, disabled: blocked }] : []),
-        { action: 'takeOut', label: `Take out of ${this.actor.items.get(bagId)?.name ?? 'the bag'} · Carried`, id: raw.id, disabled: blocked }, ...this.bagSub(raw, 'Move to another bag', blocked));
+        { action: 'takeOut', label: `Take out of ${this.actor.items.get(bagId)?.name ?? 'the bag'} · Carried`, id: raw.id, disabled: blocked, cyan: true }, ...this.bagSub(raw, 'Move to another bag', blocked));
       return { x: c.x, y: c.y, title: raw.name, items, note: 'Packed items stay in their bag until you take them out.' };
     }
     const t = this.ctxTarget(res); if (!t) return null;
@@ -462,7 +463,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
       if (it.st === 'equipped') items.push({ action: 'ctxKeep', label: W ? 'Put away · keep Carried' : 'Unequip · keep Carried', disabled: off });
       else items.push({ action: 'ctxEquip', label: W ? 'Draw · Equip' : 'Equip', disabled: off });
       const eq = it.st === 'equipped'; const bagged = GB.packedIn(doc);
-      if (bagged) items.push({ action: 'takeOut', label: `Take out of ${this.actor.items.get(bagged)?.name ?? 'its bag'} · Carried`, id: doc.id, disabled: off });
+      if (bagged) items.push({ action: 'takeOut', label: `Take out of ${this.actor.items.get(bagged)?.name ?? 'its bag'} · Carried`, id: doc.id, disabled: off, cyan: true });
       // 0.3.6: one line per destination kind; it folds out to the linked Stashes / the bags on the character.
       items.push({ action: 'ctxSub', sub: 'stash', label: `${eq ? 'Unequip · store' : 'Store'} in a Stash`, fold: true, open: c.sub === 'stash', stash: true, disabled: off || !stashes.length });
       if (c.sub === 'stash') for (const s of stashes) items.push({ action: 'ctxStore', label: s.name, id: s.id, disabled: off, stash: true, subitem: true });
@@ -491,8 +492,8 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
   bagSub(doc, label, off) {
     const opts = GB.packOptions(doc); if (!opts.length) return [];
     const open = this.ui.ctx?.sub === 'bag';
-    const out = [{ action: 'ctxSub', sub: 'bag', label, fold: true, open, disabled: off }];
-    if (open) for (const o of opts) out.push({ action: 'ctxPack', label: o.name, why: o.ok ? '' : (o.reason || "Won't fit."), id: o.id, disabled: off || !o.ok, subitem: true });
+    const out = [{ action: 'ctxSub', sub: 'bag', label, fold: true, open, disabled: off, cyan: true }];
+    if (open) for (const o of opts) out.push({ action: 'ctxPack', label: o.name, why: o.ok ? '' : (o.reason || "Won't fit."), id: o.id, disabled: off || !o.ok, subitem: true, cyan: true });
     return out;
   }
 

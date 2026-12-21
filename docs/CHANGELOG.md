@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.10 (2026-12-20) — Kieran's window checks
+- **Bag lines are cyan in the right-click menu:** Put in bag / Unequip · put in bag / Move to another bag, the bag list under them, and Take out of <bag>. Stash lines stay amber.
+- **Narrow windows:** the window stops shrinking at 800 × 560 (smaller let the footer cover the columns); the middle figure gives way before the gear columns; worn-gear cards drop to two across when the right column is narrow.
+- **Carried weapons no longer say "On <character>"** (it cut names short, e.g. "Bullet Proof Sh"); only a weapon in a bag says where ("In Combat Boots").
+
 ## 0.3.9 (2026-12-20) — found in the full test on Ivars
 - **Gear up: supplies are sorted last, from the counts after the moves.** A tracked Smoke Grenade had travelled to the Stash inside the Last Haiku Jacket's pocket; gearing back up brought it home inside the jacket, but the restock (planned beforehand) then tried to fetch it from the Stash, failed, and stopped the gear up before "wear the loadout as saved" (Shutnik left Carried, concealment not set). Now: moves → Equipped / Carried / Concealed → restock and unload, planned at that moment. A supply problem is reported in the status line and never skips the earlier steps. The preview counts supplies that ride inside moving bags.
 - **Nothing is worn inside a Stash.** An Equipped item stored in a Stash (by gear up, the menu or the transfer view, bags included) now lands Carried there, so a round trip no longer leaves Stash items marked Equipped. Its state on the character is still set by the loadout on the way back. Items already marked Equipped in a Stash are left alone until they next move.
