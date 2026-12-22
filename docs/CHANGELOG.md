@@ -1,7 +1,7 @@
 # Changelog
 
 ## 0.3.12 (2026-12-21) — a player's car as a Stash
-- **Vehicles link like Stashes** (Kieran: linked, and everything a Stash can do). STASH → + Link now also lists promoted Scene Tools vehicles the character's player owns, marked "(vehicle)"; linked cars show a car icon. Store in / Get from and equip, the transfer view, gear up (as the leftover Stash or a source) and supplies all work with a car.
+- **Vehicles link like Stashes** (Lawless: linked, and everything a Stash can do). STASH → + Link now also lists promoted Scene Tools vehicles the character's player owns, marked "(vehicle)"; linked cars show a car icon. Store in / Get from and equip, the transfer view, gear up (as the leftover Stash or a source) and supplies all work with a car.
 - Needs RAVEN//OS Go-Bag 0.7.0+ (vehicle cargo). Go-Bag puts whatever arrives into a compartment (Trunk, Glovebox) and keeps it Carried; a bag moves with its contents.
 - Only the car's cargo is listed and moved: compartments, the armored chassis and mounted (Equipped) weapons stay with the vehicle.
 - The transfer engine accepts a vehicle (a RED mook Actor, same item-creation path as a character) as well as a Container Actor.
@@ -11,7 +11,7 @@
 - **Keeps its own look under Pneuma Visual Tools' window skin.** With a Visual Tools window skin on (or Interface Core's Turn all on), GEAR UP lost its yellow and the tabs, chips and slot cards took Visual Tools' button colours. The window now carries Interface Core's `ros-shield` class, which rolls that skin back inside it. Needs RAVEN//OS Interface Core 0.8.0+ (recommended, not required); without it nothing changes.
 - **Colour tokens come from Interface Core** when it is installed (`var(--ros-red, #ff4655)` and so on: same values, so nothing looks different).
 
-## 0.3.10 (2026-12-20) — Kieran's window checks
+## 0.3.10 (2026-12-20) — Lawless's window checks
 - **Bag lines are cyan in the right-click menu:** Put in bag / Unequip · put in bag / Move to another bag, the bag list under them, and Take out of <bag>. Stash lines stay amber.
 - **Narrow windows:** the window stops shrinking at 800 × 560 (smaller let the footer cover the columns); the middle figure gives way before the gear columns; worn-gear cards drop to two across when the right column is narrow.
 - **Carried weapons no longer say "On <character>"** (it cut names short, e.g. "Bullet Proof Sh"); only a weapon in a bag says where ("In Combat Boots").
@@ -21,19 +21,19 @@
 - **Nothing is worn inside a Stash.** An Equipped item stored in a Stash (by gear up, the menu or the transfer view, bags included) now lands Carried there, so a round trip no longer leaves Stash items marked Equipped. Its state on the character is still set by the loadout on the way back. Items already marked Equipped in a Stash are left alone until they next move.
 
 ## 0.3.8 (2026-12-20)
-- **No more "already has a …" refusals.** Kieran: characters and Stashes will often hold several of the same thing (road flares, heavy pistols). The engine now creates the copy with RED's own `CPRsplitStack` option (honoured by RED 0.92.4 and 0.93.2), so RED never stacks it onto a same-name item, and finds it by its loadout UID as before. The same-name check is gone. Supplies (Restock / Unload) still merge stacks on purpose.
+- **No more "already has a …" refusals.** Lawless: characters and Stashes will often hold several of the same thing (road flares, heavy pistols). The engine now creates the copy with RED's own `CPRsplitStack` option (honoured by RED 0.92.4 and 0.93.2), so RED never stacks it onto a same-name item, and finds it by its loadout UID as before. The same-name check is gone. Supplies (Restock / Unload) still merge stacks on purpose.
 - **Amber = Stashes.** Every Stash interaction (STASH button and panel, Store in a Stash / Get from Stash menu lines, the transfer view, "in <Stash>" notes, the Store choice in the gear-up preview, the tab dot for "something in a Stash") is amber (`--amber: #ffa940`). Cyan now means bags (as in Go-Bag) and secondary actions.
 - The STASH panel's button now reads "Move items to or from a Stash →" (amber) and fits the panel; the old label was cut off.
-- **Item icons stay** (Kieran: small but good).
+- **Item icons stay** (Lawless: small but good).
 
 ## 0.3.7 (2026-12-20) — round 12 follow-ups
-- **Bags never refused for a same-name item at the destination:** every bag (empty or not) now moves through Go-Bag, which copies without stacking. Kieran's case: storing a Carryall in a Stash that already held a stack of Carryalls was refused. Ordinary items keep the rule, with a plainer message ("<Stash> already has a <item>. RED would stack them into one, so it wasn't moved…").
+- **Bags never refused for a same-name item at the destination:** every bag (empty or not) now moves through Go-Bag, which copies without stacking. Lawless's case: storing a Carryall in a Stash that already held a stack of Carryalls was refused. Ordinary items keep the rule, with a plainer message ("<Stash> already has a <item>. RED would stack them into one, so it wasn't moved…").
 - **Equip from a bag:** right-click a packed item → `Equip` (`Draw · Equip` for weapons); Go-Bag takes it out of the bag as it's equipped.
 - **Scroll stays put:** right-clicking (or any redraw) no longer jumps the columns back to the top.
 - **Each bag folds** in the Bags section (caret on its row); folded bags show how many things are inside. Remembered per character until the page reloads.
 
 ## 0.3.6 (2026-12-20) — round 12
-- **Owned = Carried:** on a character, RED's Owned now counts as Carried everywhere in the window (Kieran: everything owned is on you). The "Owned · not on you" group, `Carry`, `Carry all` and the right-click Carry are gone. Owned weapons show under Weapons · carried; "Copy what … has on" and SET LOADOUT save them as Carried.
+- **Owned = Carried:** on a character, RED's Owned now counts as Carried everywhere in the window (Lawless: everything owned is on you). The "Owned · not on you" group, `Carry`, `Carry all` and the right-click Carry are gone. Owned weapons show under Weapons · carried; "Copy what … has on" and SET LOADOUT save them as Carried.
 - **Left column order:** Weapons · equipped, Weapons · carried (now folds), Supplies, Bags, Inventory. Folded sections no longer sink to the bottom.
 - **Bags section:** every bag on the character with its load / capacity, contents and Take out; clothing shows only when its pockets hold something. Bags are no longer repeated in Inventory. A packed weapon says which bag it's in.
 - **"Move items between … and a Stash" works:** Foundry V13 windows treat a button action named `tab` as their own tab switch, so ours never ran. Renamed.

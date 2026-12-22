@@ -320,7 +320,7 @@
 .cprlm3 .cprlm-bagrow > .fold { flex: none; width: 22px; padding: 0; color: var(--cyan-dim); }
 .cprlm3 .cprlm-bagrow > .fold:hover { color: var(--cyan); }
 .cprlm3 .cprlm-bagrow > .main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 2px; font: inherit; letter-spacing: inherit; text-transform: inherit; text-align: left; }
-/* 0.3.8: amber = Stashes (Kieran, 2026-12-20). Cyan now means bags and secondary actions. */
+/* 0.3.8: amber = Stashes (Lawless, 2026-12-20). Cyan now means bags and secondary actions. */
 .cprlm3 .cprlm-stashpanel { border-color: var(--amber); box-shadow: 0 8px 30px rgba(0, 0, 0, .6), 0 0 18px rgba(255, 169, 64, .2); background: #140e08; }
 .cprlm-hd.amber { color: var(--amber); border: 0; margin: 0; text-shadow: 0 0 8px rgba(255, 169, 64, .5); }
 .cprlm-mini.amber { color: var(--amber); border-color: var(--amber-dim); background: #1f1406; }

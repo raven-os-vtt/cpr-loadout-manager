@@ -246,7 +246,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
     // Inventory: everything on the character that isn't shown above
     const shownIds = ed ? new Set(res.filter((r) => r.item?.where === 'char').map((r) => r.item.id)) : liveView.shownIds;
-    // 0.3.6 Bags section: every bag on the character; clothing only when its pockets hold something (Kieran, 2026-12-20).
+    // 0.3.6 Bags section: every bag on the character; clothing only when its pockets hold something (Lawless, 2026-12-20).
     const bags = GB.bagList(actor).filter((b) => b.type !== 'clothing' || b.contents.length).map((b) => ({ ...b, loadTxt: b.capacity ? `${b.load} / ${b.capacity}` : `${b.load}`,
       contents: b.contents.map((c) => ({ ...c, qtyTxt: c.qty !== 1 ? `×${c.qty}` : '' })) }));
     const folded = bagFolds(actor.id); for (const b of bags) b.folded = folded.has(b.id);
@@ -436,11 +436,11 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
       return { x: c.x, y: c.y, title: l.name, note: 'Loadouts only; no gear moves.', items: [
         { action: 'tabRename', label: 'Rename…' }, { action: 'tabDuplicate', label: 'Duplicate' }, { action: 'tabDelete', label: 'Delete…', bad: true }] };
     }
-    // 0.3.5: a row in a bag's contents (Inventory panel) gets one action, Take out (Kieran, 2026-12-20).
+    // 0.3.5: a row in a bag's contents (Inventory panel) gets one action, Take out (Lawless, 2026-12-20).
     if (c.packed) {
       const raw = this.actor.items.get(c.itemId); const bagId = GB.packedIn(raw); if (!raw) return null;
       const items = [{ action: 'openItem', label: 'Open item sheet', uuid: raw.uuid }];
-      // 0.3.7: Equip straight from the bag (Kieran); Go-Bag takes an item out of its bag when it's equipped.
+      // 0.3.7: Equip straight from the bag (Lawless); Go-Bag takes an item out of its bag when it's equipped.
       const canEquip = !!A.slotOf(raw) && raw.system?.equipped !== undefined;
       if (bagId) items.push({ heading: 'Now' },
         ...(canEquip ? [{ action: 'equipPacked', label: raw.type === 'weapon' ? 'Draw · Equip' : 'Equip', id: raw.id, disabled: blocked }] : []),
@@ -992,7 +992,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static _toggleSupplies() { this.ui.supOpen = this.ui.supOpen === false; this.render(); }
 
   /* ---------------- 0.3.5–0.3.6: bags (Go-Bag) ---------------- */
-  /* 0.3.6: Carry / Carry all removed; on a character Owned counts as Carried (Kieran, 2026-12-20). */
+  /* 0.3.6: Carry / Carry all removed; on a character Owned counts as Carried (Lawless, 2026-12-20). */
   /** Open or close a fold-out list in the right-click menu. */
   static _ctxSub(ev, el) { if (!this.ui.ctx) return; this.ui.ctx.sub = this.ui.ctx.sub === el.dataset.sub ? null : el.dataset.sub; this.render(); }
   /** Put the right-clicked item into a bag on the character (Go-Bag; an Equipped item becomes Carried). */

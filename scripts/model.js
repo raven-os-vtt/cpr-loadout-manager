@@ -235,7 +235,7 @@ export function planGearUp({ loadout, pool, mode, choices = {}, leftStash = null
 
   const leftovers = pool
     // Gear outside the loadout is never offered for storing: only what the loadout lists is touched.
-    // 0.3.5: a packed item is stowed, not worn: it stays in its bag (Kieran, 2026-12-20).
+    // 0.3.5: a packed item is stowed, not worn: it stays in its bag (Lawless, 2026-12-20).
     .filter((i) => i.where === 'char' && i.slot && i.slot !== 'gear' && !usedIds.has(i.id) && !i.packedIn)
     .map((item) => {
       const stack = Number(item.amount ?? 1) > 1;
@@ -394,7 +394,7 @@ export function planDiffersFromCurrent(loadout, charItems) {
  * trackedKeys: supply keys shown in Supplies.
  */
 export function inventoryGroups(items, shownIds = new Set(), trackedKeys = new Set()) {
-  // 0.3.6: no Owned group; on a character Owned counts as Carried (Kieran, 2026-12-20).
+  // 0.3.6: no Owned group; on a character Owned counts as Carried (Lawless, 2026-12-20).
   const order = ['equipped', 'carried'];
   const label = { equipped: 'Equipped', carried: 'Carried' };
   const groups = Object.fromEntries(order.map((k) => [k, []]));

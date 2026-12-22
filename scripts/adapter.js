@@ -73,7 +73,7 @@ export function armorSP(item) {
 export function normalize(item, where) {
   return {
     id: item.id, uid: uidOf(item), name: item.name, type: item.type, img: item.img,
-    // 0.3.6: on a character, RED's Owned means Carried (Kieran, 2026-12-20: everything owned is on you).
+    // 0.3.6: on a character, RED's Owned means Carried (Lawless, 2026-12-20: everything owned is on you).
     slot: slotOf(item), st: onChar(item) && equippedOf(item) === 'owned' ? 'carried' : equippedOf(item), amount: Number(item.system?.amount ?? 1),
     concealable: concealableOf(item), concealed: concealedOf(item), where,
     packedIn: packedIn(item), bag: isBag(item),

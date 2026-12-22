@@ -9,7 +9,7 @@
  *   empty and leave its contents behind, so such a bag goes through api.moveBag (journaled, verified).
  * - A single packed item moved by our engine arrives loose (Go-Bag's preCreateItem clears the tag).
  *
- * Decisions (Kieran, 2026-12-20): a bag's contents ride along with it; a packed item that isn't in the
+ * Decisions (Lawless, 2026-12-20): a bag's contents ride along with it; a packed item that isn't in the
  * loadout stays in its bag at gear up; a packed item gets one action here: Take out (Carried).
  */
 import { transferRoot, checkTransfer, journal, uidOf, UID_KEY } from './native-transfer.js';
@@ -148,7 +148,7 @@ export async function moveItem(character, stash, { from, itemId }) {
 
   checkTransfer(character, stash);
   if (journal(character)) throw new Error('Unfinished native transfer detected. Open Recovery before further transfers.');
-  // No same-name check here: Go-Bag copies with CPRsplitStack, so a bag never merges into a stack (0.3.7, Kieran's HQ Lockers Carryall).
+  // No same-name check here: Go-Bag copies with CPRsplitStack, so a bag never merges into a stack (0.3.7, Lawless's HQ Lockers Carryall).
   const g = api();
   const can = g.canMoveBag(source, itemId, dest);
   if (!can.ok) throw new Error(can.reason);
