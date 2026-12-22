@@ -1,11 +1,11 @@
-# Cyberpunk RED — Loadout & Equipment Manager 0.3.0
+# RAVEN//OS — Loadout Manager: details
 
 **Foundry V13 (13.351) + `cyberpunk-red-core` 0.93.2** (target). Also runs on V12.343 + RED 0.92.4. Any other version is locked out until verified. Uses native RED Container actors (Stashes). **Item Piles is not used.**
 
 A paper-doll Loadout window: pick a loadout, press **GEAR UP**, and the module pulls that gear out of your linked Stashes, puts it on the right way (Equipped / Carried / Concealed), and swaps your portrait and token.
 
-## What's new since 0.2.3
-Rebuilt from scratch on Foundry's ApplicationV2. The window updates in place and refreshes live when gear changes on the sheet. The transfer engine is the same journaled engine as 0.2.x.
+## What it does
+Built on Foundry's ApplicationV2. The window updates in place and refreshes live when gear changes on the sheet. Transfers go through a journaled engine, so an interrupted move can be reviewed and finished.
 
 - **Paper-doll layout:** weapons on the left; your loadout art in the middle; Head / Face / Upper body / Lower body / Accessories slots on the right (2 jewelry slots).
 - **Loadouts as tabs** with a readiness dot (Ready / in a Stash / missing). Duplicate, rename in place, delete with confirm.
@@ -20,12 +20,13 @@ Rebuilt from scratch on Foundry's ApplicationV2. The window updates in place and
 - **Recovery:** if a transfer or supply move is interrupted, a red banner pauses everything until you Review it.
 
 ## Install
-1. Back up the world and the current `Data/modules/cpr-loadout-manager` folder.
-2. With the world shut down, **replace** (don't merge) `Data/modules/cpr-loadout-manager` with the folder from the zip.
-3. Start the world; refresh every client.
-4. First open per character copies its 0.2.x loadouts into the new format (`cprLoadoutsV5`). The 0.2.x data (`cprLoadoutsV1`, `cprLoadoutStashId`) is left untouched.
+In Foundry: **Add-on Modules → Install Module**, paste the manifest URL, then enable the module in your world:
 
-**Rollback:** put the 0.2.3 folder back. Its data was never changed, so it carries on where it was (0.3.0 edits aren't visible to it).
+```
+https://github.com/raven-os-vtt/cpr-loadout-manager/releases/latest/download/module.json
+```
+
+**Coming from 0.2.x (pre-release builds):** the first time each character's Loadout window opens, its 0.2.x loadouts are copied into the current format (`cprLoadoutsV5`). The 0.2.x data (`cprLoadoutsV1`, `cprLoadoutStashId`) is left untouched.
 
 ## Data
 Actor flags (scope `world`):
