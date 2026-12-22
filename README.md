@@ -2,6 +2,8 @@
 
 Paper-doll loadouts and an in-play inventory manager for **Cyberpunk RED** (RED-Core) on **Foundry VTT**. Save a loadout, press **GEAR UP**, and the module pulls that gear out of your Stashes and puts it on the right way: Equipped, Carried or Concealed. No Item Piles.
 
+![The Loadout window: weapons and supplies on the left, loadout art in the middle, worn gear on the right](.github/images/loadout-manager.png)
+
 ## What it does
 
 - **Loadouts as tabs**, each with a readiness dot (ready, in a Stash, or missing). Build one by clicking slots, dragging gear from the sheet, or "Copy what I have on".
