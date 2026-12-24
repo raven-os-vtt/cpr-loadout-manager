@@ -1,5 +1,5 @@
 /**
- * CPR Loadout Manager 0.3.13 — entry point.
+ * CPR Loadout Manager 0.3.14 — entry point.
  * Settings, socket for GM-relayed art uploads, the "Loadout" sheet header button, the token right-click (HUD) button,
  * live refresh hooks.
  */
@@ -31,6 +31,8 @@ Hooks.once('ready', () => {
   game.modules.get(MOD).api = Object.freeze({
     version: game.modules.get(MOD).version,
     open: (actor) => openLoadout(actor ?? canvas?.tokens?.controlled?.[0]?.actor ?? game.user.character),
+    /** The loadout this character last geared up in: { id, name }, or null. */
+    worn: (actor) => { const id = actor ? getPrefs(actor).worn?.id : null, l = id ? getLoadouts(actor).find((x) => x.id === id) : null; return l ? { id: l.id, name: l.name } : null; },
     inspect: (id) => {
       const a = game.actors.get(id);
       return a ? { actor: a.name, loadouts: getLoadouts(a).length, migrationPending: needsMigration(a), transferJournal: journal(a), supplyJournal: supplyJournal(a) } : null;

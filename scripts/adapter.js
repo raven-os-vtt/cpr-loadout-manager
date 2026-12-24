@@ -1,5 +1,5 @@
 /**
- * CPR Loadout Manager 0.3.13 — the only file that knows RED's data layout,
+ * CPR Loadout Manager 0.3.14 — the only file that knows RED's data layout,
  * Foundry-version differences and other modules. Porting to V13 / RED 0.93 should touch this file.
  * Field names verified against RED-Core 0.92.4 and 0.93.2 (2026-12-18): the fields used here are identical.
  * The one RED difference that matters (install-tree flag location) is handled in native-transfer.js / supplies.js.

@@ -1,5 +1,5 @@
 /**
- * CPR Loadout Manager 0.3.13 — the Loadout window (ApplicationV2 + Handlebars).
+ * CPR Loadout Manager 0.3.14 — the Loadout window (ApplicationV2 + Handlebars).
  * Re-renders in place; refreshes live from item / actor / combat hooks (see main.js).
  */
 import * as M from './model.js';

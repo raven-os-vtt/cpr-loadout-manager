@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.14 (2026-12-24)
+- For other modules: `api.worn(actor)` gives the loadout a character last geared up in. The RAVEN//OS console shows it. Nothing else changed.
+
 ## 0.3.13 (2026-12-24) — first play test with real players
 - **Weapon cards show the damage RED really rolls.** Unarmed and Martial Arts follow BODY (they showed the item's printed 1d6); loaded ammo, damage upgrades, role bonuses and active effects count too. Only the number on the card was wrong, never the roll.
 - **Lowest and highest damage** under the dice (3d6 → 3–18), before armor and critical injuries.
