@@ -335,3 +335,27 @@
 .application.cprlm3 { min-width: 800px; min-height: 560px; }
 .cprlm-col.right { container: cprlmright / inline-size; }
 @container cprlmright (max-width: 270px) { .cprlm-slots.three { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* 0.3.13: visible ⋮ menu buttons, damage range, + New loadout always in view, first-loadout hint (play test 2026-12-23). */
+.cprlm3 .cprlm-dots { flex: none; width: 22px; height: 24px; padding: 0; display: flex; align-items: center; justify-content: center; border: 1px solid transparent; background: transparent; color: var(--muted); font-size: 13px; line-height: 1; cursor: pointer; }
+.cprlm3 .cprlm-dots:hover, .cprlm3 .cprlm-dots:focus-visible { color: var(--text); border-color: var(--red); background: var(--red-deep); }
+.cprlm3 .cprlm-weapon > .cprlm-dots { align-self: center; margin-right: 6px; }
+.cprlm3 .cprlm-bagrow > .cprlm-dots { width: 22px; height: 24px; color: var(--cyan-dim); }
+.cprlm3 .cprlm-bagrow > .cprlm-dots:hover { color: var(--cyan); }
+.cprlm-slotwrap { position: relative; min-width: 0; display: flex; }
+.cprlm-slotwrap > .cprlm-slot { flex: 1; min-width: 0; }
+.cprlm3 .cprlm-slotwrap > .cprlm-dots, .cprlm3 .cprlm-slot.gearcard > .cprlm-dots { position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; }
+.cprlm-slotwrap > .cprlm-slot .lbl, .cprlm-slot.gearcard .main .lbl { max-width: calc(100% - 14px); overflow: hidden; text-overflow: ellipsis; }
+.cprlm-dotwrap { flex: none; display: flex; }
+.cprlm-weapon .dmg .rng { font: 600 11px var(--head); letter-spacing: .04em; color: var(--soft); }
+.cprlm3 .cprlm-btn.new { flex: none; color: var(--cyan); border-color: var(--cyan-dim); }
+.cprlm-tabs { min-width: 110px; }
+.cprlm-hint { flex: none; display: flex; align-items: center; gap: 12px; padding: 7px 14px; border-bottom: 1px solid var(--cyan-dim); background: #061a1f; color: var(--soft); font-size: 12px; line-height: 1.4; }
+.cprlm-hint span { flex: 1; min-width: 0; } .cprlm-hint b { color: var(--cyan); }
+.cprlm-blank .cprlm-hd { display: inline-block; } .cprlm-blank p { max-width: 460px; margin: 10px auto 16px; line-height: 1.5; } .cprlm3 .cprlm-blank .cprlm-btn.gear { margin: 0 auto; }
+.cprlm-root { container: cprlmroot / inline-size; }
+@container cprlmroot (max-width: 960px) { .cprlm-logo { display: none; } }
+/* A carried weapon in a bag: the bag goes under the name, so neither is cut short. */
+.cprlm-carried .main .top:has(> .where.bag) { flex-wrap: wrap; row-gap: 1px; }
+.cprlm-carried .main .top:has(> .where.bag) > .nm { flex: 1 1 100%; }
+@container cprlmroot (max-width: 960px) { .cprlm-weapon .name { font-size: 15px; } .cprlm-weapon .side { padding: 6px 4px; } .cprlm-weapon .main { padding: 8px 6px; } }

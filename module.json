@@ -2,7 +2,7 @@
   "id": "cpr-loadout-manager",
   "title": "RAVEN//OS — Loadout Manager",
   "description": "Paper-doll loadouts for Cyberpunk RED: gear up from native RED Stashes, supplies with restock targets, concealment, loadout art (with player uploads) and an optional weight readout. No Item Piles.",
-  "version": "0.3.12",
+  "version": "0.3.13",
   "authors": [
     {
       "name": "Lawless (RAVEN//OS)"

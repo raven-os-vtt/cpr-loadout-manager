@@ -1,10 +1,10 @@
 /**
- * CPR Loadout Manager 0.3.12 — the only file that knows RED's data layout,
+ * CPR Loadout Manager 0.3.13 — the only file that knows RED's data layout,
  * Foundry-version differences and other modules. Porting to V13 / RED 0.93 should touch this file.
  * Field names verified against RED-Core 0.92.4 and 0.93.2 (2026-12-18): the fields used here are identical.
  * The one RED difference that matters (install-tree flag location) is handled in native-transfer.js / supplies.js.
  */
-import { supplyKey, SUPPLY_TYPES } from './model.js';
+import { supplyKey, SUPPLY_TYPES, damageRange } from './model.js';
 import { roots, uidOf } from './native-transfer.js';
 import { packedIn, isBag, isVehicle, isCargo } from './gobag.js';
 
@@ -56,11 +56,51 @@ export const equippedOf = (item) => item?.system?.equipped ?? 'owned';
 export const concealableOf = (item) => !!item?.system?.concealable?.concealable;
 export const concealedOf = (item) => !!item?.system?.concealable?.isConcealed;
 
+/**
+ * 0.3.13: the damage RED would roll, not the number printed on the item. Follows RED 0.93.2's
+ * `_createDamageRoll` (cpr-attackable.js): getWeaponDamage() works out unarmed / martial arts from BODY and applies
+ * loaded ammo; then an upgrade's override; then flat modifiers from upgrades, roles and active effects.
+ * We don't call `_createDamageRoll` itself: it fires a hook and can warn about targets.
+ */
+export function weaponDamage(item, actor = null) {
+  const base = item?.system?.damage || '';
+  let formula = base; let bonus = 0;
+  const on = (m) => !m.isSituational || m.onByDefault;
+  const add = (mods) => { for (const m of mods) bonus += Number.parseInt(m.value, 10) || 0; };
+  try {
+    // RED shows a warning when a loaded ammo's "modify" value has no number in it; don't trigger that on every redraw.
+    const o = item._getLoadedAmmoProp?.('overrides')?.damage;
+    if (!(o?.mode === 'modify' && !/\d/.test(o.value ?? ''))) formula = item.getWeaponDamage?.() || base;
+  } catch { formula = base; } // e.g. an unarmed "weapon" lying in a Stash: no BODY to work with
+  try {
+    const mods = (item.getAllUpgradeMods?.('damage') ?? []).filter(on);
+    const over = mods.find((m) => m.type === 'override');
+    if (over?.value) formula = `${over.value}`;
+    add(mods.filter((m) => m.type !== 'override'));
+  } catch { /* no upgrades */ }
+  if (actor) {
+    try { for (const r of actor.itemTypes?.role ?? []) add(r.getRoleMods('damage', true).filter(on)); } catch { /* no role bonus */ }
+    try {
+      for (const e of actor.allApplicableEffects?.() ?? []) {
+        if (e.disabled || e.isSuppressed || e.system?.isSuppressed) continue;
+        const sit = e.flags?.[game.system.id]?.changes?.situational;
+        e.changes.forEach((c, i) => { if (c.key === 'bonuses.universalDamage' && (!sit?.[i]?.isSituational || sit[i].onByDefault)) add([c]); });
+      }
+    } catch { /* no effects */ }
+  }
+  const range = damageRange(formula, bonus);
+  // "3d6+1" with a +1 bonus reads 3d6+2, not 3d6+1+1.
+  const plain = /^(\d+d\d+)([+-]\d+)?$/i.exec(String(formula).replace(/\s+/g, ''));
+  const flat = bonus + (plain ? Number(plain[2] ?? 0) : 0); const dice = plain ? plain[1] : formula;
+  return { text: dice ? `${dice}${flat ? (flat > 0 ? `+${flat}` : flat) : ''}` : '', range };
+}
+
 /** Damage and magazine for weapon cards. */
-export function weaponStats(item) {
+export function weaponStats(item, actor = null) {
   const s = item?.system ?? {};
+  const d = weaponDamage(item, actor);
   const mag = s.magazine?.max ? `MAG ${s.magazine.value ?? 0}/${s.magazine.max}` : s.isRanged ? '' : 'MELEE';
-  return { damage: s.damage || '—', mag };
+  return { damage: d.text || '—', range: d.range ? `${d.range.min}–${d.range.max}` : '', mag };
 }
 
 export function armorSP(item) {

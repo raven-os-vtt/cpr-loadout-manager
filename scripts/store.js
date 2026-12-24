@@ -1,5 +1,5 @@
 /**
- * CPR Loadout Manager 0.3.12 — reading and writing actor flags.
+ * CPR Loadout Manager 0.3.13 — reading and writing actor flags.
  * New keys only; the 0.2.x keys are read for migration and never changed, so rolling back
  * to 0.2.3 still finds its own data.
  */
@@ -83,6 +83,6 @@ export async function ensureUIDs(actors) {
 
 /* ---------------- Per-character preferences ---------------- */
 
-const PREF_DEFAULTS = { worn: null, selected: null, choices: {}, defaultChoice: 'store', leftStash: null, supplyStash: null, restock: true, applyArt: true };
+const PREF_DEFAULTS = { worn: null, selected: null, choices: {}, defaultChoice: 'store', leftStash: null, supplyStash: null, restock: true, applyArt: true, hintDone: false };
 export const getPrefs = (actor) => ({ ...PREF_DEFAULTS, ...clone(actor.getFlag(NS, KEYS.prefs) ?? {}) });
 export async function setPrefs(actor, patch) { await setFlagQuiet(actor, KEYS.prefs, { ...getPrefs(actor), ...patch }); }

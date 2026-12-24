@@ -1,5 +1,5 @@
 /**
- * CPR Loadout Manager 0.3.12 — the Loadout window (ApplicationV2 + Handlebars).
+ * CPR Loadout Manager 0.3.13 — the Loadout window (ApplicationV2 + Handlebars).
  * Re-renders in place; refreshes live from item / actor / combat hooks (see main.js).
  */
 import * as M from './model.js';
@@ -76,7 +76,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
     window: { title: 'Loadout', icon: 'fas fa-vest', resizable: true },
     position: { width: 1140, height: 830 },
     actions: {
-      selectLoadout: LoadoutApp._selectLoadout, newLoadout: LoadoutApp._newLoadout, duplicate: LoadoutApp._duplicate,
+      ctxOpen: LoadoutApp._ctxOpen, hintClose: LoadoutApp._hintClose, selectLoadout: LoadoutApp._selectLoadout, newLoadout: LoadoutApp._newLoadout, duplicate: LoadoutApp._duplicate,
       toggleEdit: LoadoutApp._toggleEdit, deleteAsk: LoadoutApp._deleteAsk, deleteConfirm: LoadoutApp._deleteConfirm, deleteCancel: LoadoutApp._deleteCancel,
       openItem: LoadoutApp._openItem, slotClick: LoadoutApp._slotClick, pickItem: LoadoutApp._pickItem, clearSlot: LoadoutApp._clearSlot, closePicker: LoadoutApp._closePicker,
       addWeapon: LoadoutApp._addWeapon, setEquipped: LoadoutApp._setEquipped, setCarried: LoadoutApp._setCarried, removeEntry: LoadoutApp._removeEntry,
@@ -168,11 +168,11 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
     // Weapons (and a shield, if any): plan view, used in Edit
     const planWeapons = res.filter((r) => r.entry.slot === 'weapon' || r.entry.slot === 'shield').map((r) => {
       const doc = r.item ? this.docFor(r.item) : null;
-      const stats = doc ? A.weaponStats(doc) : { damage: '—', mag: '' };
+      const stats = doc ? A.weaponStats(doc, actor) : { damage: '—', range: '', mag: '' };
       const canConceal = !!r.item?.concealable; const drawn = r.entry.st === 'equipped';
       return {
         key: key(r.entry), name: r.entry.name, img: r.item?.img, uuid: doc?.uuid ?? '', where: whereTxt(r.item, r.status), whereCls: whereCls(r.item),
-        damage: r.entry.slot === 'shield' ? 'SHLD' : stats.damage, mag: stats.mag, equipped: drawn,
+        damage: r.entry.slot === 'shield' ? 'SHLD' : stats.damage, range: r.entry.slot === 'shield' ? '' : stats.range, mag: stats.mag, equipped: drawn,
         concealLabel: !canConceal ? "Can't conceal" : drawn ? 'In hand' : r.entry.concealed ? 'Concealed' : 'Visible',
         concealCls: canConceal && !drawn && r.entry.concealed ? 'on' : '', concealDisabled: !canConceal || drawn || busy,
       };
@@ -305,6 +305,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
       tabDoll: ui.tab === 'doll', tabStash: ui.tab === 'stash',
       loadouts: loadouts.map((l) => { const r = M.readiness(l, pool); return { id: l.id, name: l.name, active: cur?.id === l.id && ui.tab === 'doll', level: r.level, worn: l.id === wornL?.id, thumb: l.art?.token || l.art?.portrait || null, initials: l.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() }; }),
       noSet: busy || ed || !!tx || !!stx || !cur || !M.planDiffersFromCurrent(cur, live), undo: !!(ui.undo && ui.undo.id === cur?.id),
+      hint: loadouts.length === 1 && !ed && ui.tab === 'doll' && !prefs.hintDone,
       worn, gear, invGroups, invCount, invOpen: ui.invOpen, supOpen: ui.supOpen !== false, ctxMenu, stashPanel: ui.stashPanel, liveMode: !ed,
       cur: cur ? { id: cur.id, name: cur.name, ready: ready.text, level: ready.level, portrait: cur.art?.portrait || null, token: cur.art?.token || null, initials: cur.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase(), applyArt: cur.art?.apply ?? true } : null,
       editing: ed, confirmDelete: ui.confirmDelete, picker,
@@ -338,7 +339,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
     // Weapons
     const weaponRow = (it) => {
       shownIds.add(it.id);
-      const doc = actor.items.get(it.id); const stats = A.weaponStats(doc); const r = planOf(it);
+      const doc = actor.items.get(it.id); const stats = A.weaponStats(doc, actor); const r = planOf(it);
       const drawn = it.st === 'equipped'; const can = !!it.concealable;
       let over = ''; let note = '';
       if (cur) {
@@ -350,7 +351,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
         itemId: it.id, key: r ? key(r.entry) : '', name: it.name, img: it.img, uuid: doc?.uuid ?? '',
         // 0.3.10: a carried row only says where when it's in a bag ("On <character>" cut the names short).
         where: it.packedIn ? `In ${actor.items.get(it.packedIn)?.name ?? 'a bag'}` : drawn ? `On ${actor.name}` : '', whereCls: it.packedIn ? 'bag' : 'on',
-        damage: it.slot === 'shield' ? 'SHLD' : stats.damage, mag: stats.mag, equipped: drawn, over, note, live: true,
+        damage: it.slot === 'shield' ? 'SHLD' : stats.damage, range: it.slot === 'shield' ? '' : stats.range, mag: stats.mag, equipped: drawn, over, note, live: true,
         concealLabel: !can ? "Can't conceal" : drawn ? 'In hand' : it.concealed ? 'Concealed' : 'Visible',
         concealCls: can && !drawn && it.concealed ? 'on' : '', concealDisabled: !can || drawn || busy,
       };
@@ -570,21 +571,11 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const root = el.querySelector('.cprlm-root');
     el.querySelectorAll('[data-ctx-slot], [data-ctx-key], [data-ctx-item], [data-ctx-tab]').forEach((node) => node.addEventListener('contextmenu', (ev) => {
       ev.preventDefault(); ev.stopPropagation();
-      if (this.ui.preview || this.ui.progress) return;
-      if (node.dataset.ctxTab) {
-        const box = root.getBoundingClientRect();
-        this.ui.ctx = { tab: node.dataset.ctxTab, x: Math.max(4, Math.min(ev.clientX - box.left, box.width - 260)), y: Math.max(4, ev.clientY - box.top) };
-        return this.render();
-      }
-      if (this.ui.editing || this.ui.tab !== 'doll') return;
-      const box = root.getBoundingClientRect();
-      const x = Math.max(4, Math.min(ev.clientX - box.left, box.width - 260)); const y = Math.max(4, Math.min(ev.clientY - box.top, box.height - 240));
-      this.ui.ctx = { itemId: node.dataset.ctxItem || null, packed: node.dataset.ctxPacked === '1', key: node.dataset.ctxKey || null, slot: node.dataset.ctxSlot || null, pos: Number(node.dataset.ctxPos ?? 0), x, y };
-      this.render();
+      this.openCtx(node, ev.clientX, ev.clientY);
     }));
     if (this.ui.ctx || this.ui.stashPanel || this.ui.showChanges) {
       root?.addEventListener('pointerdown', (ev) => {
-        if (ev.target.closest('.cprlm-ctx, .cprlm-stashpanel, .cprlm-changes, [data-action="toggleStashPanel"], [data-action="toggleChanges"]')) return;
+        if (ev.target.closest('.cprlm-ctx, .cprlm-dots, .cprlm-slot.empty, .cprlm-stashpanel, .cprlm-changes, [data-action="toggleStashPanel"], [data-action="toggleChanges"]')) return;
         Object.assign(this.ui, { ctx: null, stashPanel: false, showChanges: false }); this.render();
       }, { once: true });
     }
@@ -594,6 +585,26 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
       zone.addEventListener('drop', (ev) => this.onDrop(ev, zone.dataset.drop));
     });
   }
+
+  /** Open the item (or loadout tab) menu for a row. Right-click and the ⋮ button both land here (0.3.13). */
+  openCtx(node, clientX, clientY) {
+    if (!node || this.ui.preview || this.ui.progress) return;
+    const d = node.dataset; const box = this.element.querySelector('.cprlm-root').getBoundingClientRect();
+    const x = Math.max(4, Math.min(clientX - box.left, box.width - 260));
+    if (d.ctxTab) this.ui.ctx = { tab: d.ctxTab, x, y: Math.max(4, clientY - box.top) };
+    else {
+      if (this.ui.editing || this.ui.tab !== 'doll') return;
+      this.ui.ctx = { itemId: d.ctxItem || null, packed: d.ctxPacked === '1', key: d.ctxKey || null, slot: d.ctxSlot || null, pos: Number(d.ctxPos ?? 0), x, y: Math.max(4, Math.min(clientY - box.top, box.height - 240)) };
+    }
+    Object.assign(this.ui, { stashPanel: false, showChanges: false });
+    this.render();
+  }
+  static _ctxOpen(ev, el) {
+    const sel = '[data-ctx-slot], [data-ctx-key], [data-ctx-item], [data-ctx-tab]';
+    const node = el.closest(sel) ?? el.parentElement.querySelector(sel); const r = el.getBoundingClientRect();
+    this.openCtx(node, r.left, r.bottom + 2);
+  }
+  static async _hintClose() { await S.setPrefs(this.actor, { hintDone: true }); this.render(); }
 
   async onDrop(event, zone) {
     event.preventDefault();
@@ -646,13 +657,31 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static async _selectLoadout(ev, el) { if (this.ui.progress) return; await S.setPrefs(this.actor, { selected: el.dataset.id }); Object.assign(this.ui, { tab: 'doll', editing: false, picker: null, swap: null, ctx: null, preview: null, confirmDelete: false, undo: null }); this.render(); }
   static async _newLoadout() {
+    // 0.3.13 (play test 2026-12-23): ask for a name and a starting point instead of dropping people into Edit.
+    if (this._busy) return;
+    const names = this.loadouts.map((l) => l.name); const cur = this.current(); const who = esc(this.actor.name);
+    const free = (base) => { let name = base; let n = 2; while (names.includes(name)) name = `${base} ${n++}`; return name; };
+    const opt = (v, title, sub, on) => `<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0;cursor:pointer"><input type="radio" name="from" value="${v}" ${on ? 'checked' : ''} style="flex:none;margin-top:3px"><span><b>${title}</b><br><small>${sub}</small></span></label>`;
+    const ans = await A.DialogV2().prompt({
+      window: { title: 'New loadout' },
+      content: `<label>Name <input type="text" name="name" value="${esc(free('New loadout'))}" maxlength="80" style="width:100%" autofocus></label>
+        <p style="margin:10px 0 0"><b>Start from</b></p>
+        ${opt('on', `What ${who} has on now`, 'Saved as it is. The quickest way: dress first, then save.', true)}
+        ${cur ? opt('copy', `A copy of ${esc(cur.name)}`, 'Then change the pieces that are different.', false) : ''}
+        ${opt('empty', 'Nothing', 'Pick every piece yourself, also from your Stashes.', false)}
+        <p><small>No gear moves until you press GEAR UP.</small></p>`,
+      ok: { label: 'Create', callback: (event, button) => ({ name: button.form.elements.name.value, from: button.form.elements.from.value }) },
+      rejectClose: false,
+    });
+    if (!ans) return;
     await this.guarded(async () => {
-      const names = this.loadouts.map((l) => l.name); let name = 'New loadout'; let n = 2;
-      while (names.includes(name)) name = `New loadout ${n++}`;
-      await S.ensureUIDs([this.actor]);
-      const l = M.fromCurrent(M.blankLoadout(name), A.managedItems(this.actor, 'char'));
-      await this.saveCurrent(l); await S.setPrefs(this.actor, { selected: l.id });
-      Object.assign(this.ui, { tab: 'doll', editing: true, preview: null, status: `${name} saved from what ${this.actor.name} has on. Rename it and adjust, then press Done.` });
+      const name = free(String(ans.name ?? '').trim().slice(0, 80) || 'New loadout');
+      await S.ensureUIDs([this.actor, ...S.linkedStashes(this.actor)]);
+      const l = ans.from === 'copy' && cur ? { ...M.duplicateLoadout(cur, names), name } : ans.from === 'empty' ? M.blankLoadout(name) : M.fromCurrent(M.blankLoadout(name), A.managedItems(this.actor, 'char'));
+      const on = ans.from !== 'copy' && ans.from !== 'empty';
+      await this.saveCurrent(l); await S.setPrefs(this.actor, { selected: l.id, ...(on ? { worn: { id: l.id, at: Date.now() } } : {}) });
+      Object.assign(this.ui, { tab: 'doll', editing: !on, picker: null, swap: null, ctx: null, preview: null, confirmDelete: false, undo: null,
+        status: on ? `${name} saved from what ${this.actor.name} has on.` : `${name} created. Click a slot to choose its gear, then press Done.` });
     });
   }
   static async _duplicate() {
@@ -687,7 +716,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const { slot, pos, uuid } = el.dataset;
     if (this.ui.editing) { this.ui.picker = { slot, pos: Number(pos) }; return this.render(); }
     if (uuid) return LoadoutApp._openItem.call(this, ev, el);
-    this.status('Empty slot. Press Edit to fill it.');
+    const r = el.getBoundingClientRect(); this.openCtx(el, r.left + 12, r.top + 24); // 0.3.13: an empty slot opens its menu (Equip from…)
   }
   static _addWeapon() { this.ui.picker = { slot: 'weapon', pos: 0 }; this.render(); }
   static _addGear() { this.ui.picker = { slot: 'gear', pos: 0 }; this.render(); }

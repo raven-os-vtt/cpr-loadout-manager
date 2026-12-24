@@ -212,3 +212,12 @@ test('go-bag: copying what you have on leaves packed items to their bag', () => 
   const l = M.fromCurrent(M.blankLoadout('x'), [pack, knife, I('bat', 'weapon', 'char')]);
   assert.deepEqual(l.entries.map((e) => e.name), ['pack', 'bat']);
 });
+
+test('damage range: plain dice, flat bonuses, not-plain formulas', () => {
+  assert.deepEqual(M.damageRange('3d6'), { min: 3, max: 18 });
+  assert.deepEqual(M.damageRange('2d6 +4'), { min: 6, max: 16 });
+  assert.deepEqual(M.damageRange('4d6', 2), { min: 6, max: 26 });
+  assert.deepEqual(M.damageRange('1d6-2'), { min: 0, max: 4 });
+  assert.equal(M.damageRange('2d6 + @stats.body'), null);
+  assert.equal(M.damageRange(''), null); assert.equal(M.damageRange('5'), null);
+});

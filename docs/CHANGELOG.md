@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.13 (2026-12-24) — first play test with real players
+- **Weapon cards show the damage RED really rolls.** Unarmed and Martial Arts follow BODY (they showed the item's printed 1d6); loaded ammo, damage upgrades, role bonuses and active effects count too. Only the number on the card was wrong, never the roll.
+- **Lowest and highest damage** under the dice (3d6 → 3–18), before armor and critical injuries.
+- **A ⋮ button on every weapon, slot, worn gear, bag and inventory row** opens the same menu as a right-click; also on the active loadout tab (rename, duplicate, delete). Clicking an empty slot opens its menu too.
+- **+ New loadout** no longer scrolls away with the tabs, and asks for a name and a starting point: what the character has on now (saved at once, no Edit mode), a copy of the current loadout, or nothing.
+- A short hint while a character has exactly one loadout: how to make the second one. "Got it" hides it for good. The empty window explains what a loadout is.
+- Edit says that clicking a slot chooses its gear. The Stash link hints mention vehicles.
+
 ## 0.3.12 (2026-12-21) — a player's car as a Stash
 - **Vehicles link like Stashes** (Lawless: linked, and everything a Stash can do). STASH → + Link now also lists promoted Scene Tools vehicles the character's player owns, marked "(vehicle)"; linked cars show a car icon. Store in / Get from and equip, the transfer view, gear up (as the leftover Stash or a source) and supplies all work with a car.
 - Needs RAVEN//OS Go-Bag 0.7.0+ (vehicle cargo). Go-Bag puts whatever arrives into a compartment (Trunk, Glovebox) and keeps it Carried; a bag moves with its contents.

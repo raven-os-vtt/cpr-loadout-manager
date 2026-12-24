@@ -1,5 +1,5 @@
 /**
- * CPR Loadout Manager 0.3.12 — pure loadout logic.
+ * CPR Loadout Manager 0.3.13 — pure loadout logic.
  * No Foundry globals in this file, so it can be tested in node (tests/model.test.mjs).
  *
  * A "normalized item" (built by adapter.normalize) looks like:
@@ -173,6 +173,20 @@ export function fromCurrent(loadout, charItems) {
   // 0.3.5: packed items belong to their bag and travel with it, so they aren't listed on their own.
   next.entries = charItems.filter((i) => i.slot && !i.packedIn && (i.slot !== 'gear' || i.st === 'equipped')).map((i) => entryFromItem(i, i.st === 'equipped' ? 'equipped' : 'carried'));
   return next;
+}
+
+/** 0.3.13: lowest and highest total a damage formula can roll ("3d6+2" → 5–20), or null when it isn't plain dice. */
+export function damageRange(formula, bonus = 0) {
+  const s = String(formula ?? '').replace(/\s+/g, '');
+  if (!/^[+-]?(\d*d\d+|\d+)([+-](\d*d\d+|\d+))*$/i.test(s) || !/d/i.test(s)) return null;
+  let min = Number(bonus) || 0; let max = min;
+  for (const [, sign, n, die, flat] of s.matchAll(/([+-]?)(?:(\d*)d(\d+)|(\d+))/gi)) {
+    const k = sign === '-' ? -1 : 1;
+    if (die === undefined) { min += k * Number(flat); max += k * Number(flat); continue; }
+    const dice = n === '' ? 1 : Number(n); const lo = dice; const hi = dice * Number(die);
+    min += k > 0 ? lo : -hi; max += k > 0 ? hi : -lo;
+  }
+  return { min: Math.max(0, min), max: Math.max(0, max) };
 }
 
 export function duplicateLoadout(loadout, names) {

@@ -1,5 +1,5 @@
 /**
- * CPR Loadout Manager 0.3.12 — entry point.
+ * CPR Loadout Manager 0.3.13 — entry point.
  * Settings, socket for GM-relayed art uploads, the "Loadout" sheet header button, the token right-click (HUD) button,
  * live refresh hooks.
  */
@@ -60,6 +60,8 @@ Hooks.on('getHeaderControlsActorSheetV2', (app, controls) => {
 const itemChanged = (item) => { if (item?.parent?.documentName === 'Actor') refreshFor(item.parent.id); };
 for (const h of ['createItem', 'updateItem', 'deleteItem']) Hooks.on(h, itemChanged);
 Hooks.on('updateActor', (actor) => refreshFor(actor.id));
+// 0.3.13: BODY and damage bonuses can come from active effects (cyberware, drugs, injuries).
+for (const h of ['createActiveEffect', 'updateActiveEffect', 'deleteActiveEffect']) Hooks.on(h, (e) => { const a = e?.parent?.documentName === 'Actor' ? e.parent : e?.parent?.parent; if (a?.documentName === 'Actor') refreshFor(a.id); });
 for (const h of ['createCombat', 'updateCombat', 'deleteCombat', 'createCombatant', 'deleteCombatant']) Hooks.on(h, () => refreshAll());
 
 // Token right-click (Token HUD): a Loadout button in the right column. V13 passes an HTMLElement, V12 a jQuery object.
