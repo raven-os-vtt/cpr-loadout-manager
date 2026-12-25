@@ -1,5 +1,5 @@
 /**
- * CPR Loadout Manager 0.3.15 — entry point.
+ * CPR Loadout Manager 0.3.16 — entry point.
  * Settings, socket for GM-relayed art uploads, the "Loadout" sheet header button, the token right-click (HUD) button,
  * live refresh hooks.
  */
@@ -9,12 +9,13 @@ import { supplyJournal } from './supplies.js';
 import { getLoadouts, needsMigration, getPrefs, linkedStashes } from './store.js';
 import { isVehicle } from './gobag.js';
 import { openLoadout, refreshFor, refreshAll, quickGearUp } from './app.js';
-import { onSocket, SOCKET } from './art.js';
+import { onSocket, prepareArtFolder, SOCKET } from './art.js';
 
 Hooks.once('init', () => {
   game.settings.register(MOD, 'showActorButton', { name: 'Show "Loadout" button on RED character sheets', scope: 'world', config: true, type: Boolean, default: true });
   game.settings.register(MOD, 'showTokenButton', { name: 'Show a Loadout button when right-clicking a character token', scope: 'world', config: true, type: Boolean, default: true });
-  game.settings.register(MOD, 'artFolder', { name: 'Folder for uploaded loadout art', hint: 'Inside Foundry\'s data folder. Each character gets a subfolder.', scope: 'world', config: true, type: String, default: 'cpr-loadouts' });
+  game.settings.register(MOD, 'artFolder', { name: 'Folder for uploaded loadout art', hint: 'Inside Foundry\'s data folder. A GM\'s client makes it. Players with Foundry\'s "Upload New Files" permission save here without a GM.', scope: 'world', config: true, type: String, default: 'cpr-loadouts' });
+  game.settings.register(MOD, 'artFolderMade', { scope: 'world', config: false, type: String, default: '' });
   game.settings.register(MOD, 'artMaxMB', { name: 'Largest art upload (MB)', scope: 'world', config: true, type: Number, default: 5, range: { min: 1, max: 20, step: 1 } });
   game.settings.register(MOD, 'showIcons', { name: 'Show item icons in the Loadout window', hint: 'Small item pictures next to weapons, slots, gear, bags and inventory rows. Per player.', scope: 'client', config: true, type: Boolean, default: true, onChange: () => refreshAll() });
   setVersionGate(supportProblem);
@@ -24,6 +25,7 @@ Hooks.once('ready', () => {
   const problem = supportProblem();
   if (problem) { console.warn(`[${MOD}] Disabled: ${problem}`); return; }
   game.socket.on(SOCKET, (msg) => onSocket(msg).catch((e) => console.error(`[${MOD}] socket`, e)));
+  prepareArtFolder().catch((e) => console.warn(`[${MOD}] picture folder`, e));
   // 0.3.6: Go-Bag loads its stock weight table after 'ready' and only redraws actor sheets, so stock bags
   // (Carryall…) can be missing from a window opened right after login. Redraw ours when Go-Bag says it's
   // ready (hook asked of Go-Bag 2026-12-20), and once a few seconds after ready until it does.

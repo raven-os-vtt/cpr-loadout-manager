@@ -1,8 +1,9 @@
 /**
- * CPR Loadout Manager 0.3.15 — loadout art.
+ * CPR Loadout Manager 0.3.16 — loadout art.
  *  - applyArt: portrait + prototype token + this actor's tokens on the scene (Token Variant Art optional).
- *  - uploadArt: player picks an image; the active GM's client saves it into
- *    <folder>/<actorId>/ and answers with the path. Players need no file-upload permission.
+ *  - uploadArt: a user with Foundry's "Upload New Files" permission saves straight into <folder>/, no GM
+ *    needed (0.3.16; a GM's client makes that folder at startup, players can't). Without it, the active
+ *    GM's client saves the picture into <folder>/<actorId>/ and answers with the path.
  *  - Image links: any http(s) URL or a path inside Foundry's data folder.
  */
 import { MOD, FilePickerImpl } from './adapter.js';
@@ -40,17 +41,41 @@ export function cleanImageLink(raw) {
 
 const readAsDataURL = (file) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(file); });
 
-/** Player side: send the file to the active GM and wait for the saved path. */
+const artFolder = () => String(game.settings.get(MOD, 'artFolder') || 'cpr-loadouts').replace(/[^\w\-/]/g, '').replace(/^\/+|\/+$/g, '');
+const mayUpload = () => !!game.user.can?.('FILES_UPLOAD');
+
+/** Active GM, at startup: make the folder players save into, and note its name so their clients know it's there. */
+export async function prepareArtFolder() {
+  if (!game.user.isGM || game.users.activeGM?.id !== game.user.id) return;
+  const folder = artFolder();
+  if (game.settings.get(MOD, 'artFolderMade') === folder) return;
+  await ensureDir(folder);
+  await game.settings.set(MOD, 'artFolderMade', folder);
+}
+
+/** A user with the upload permission saves the picture without a GM. Returns the path, or null when that didn't work. */
+async function saveDirect(actor, file, kind) {
+  const folder = artFolder();
+  if (!mayUpload() || game.settings.get(MOD, 'artFolderMade') !== folder) return null;
+  const named = new File([file], `${actor.id}-${kind}-${Date.now()}.${ALLOWED[file.type]}`, { type: file.type });
+  try { return (await FilePickerImpl().upload('data', folder, named, {}, { notify: false }))?.path || null; }
+  catch (e) { console.warn(`[${MOD}] direct upload`, e); return null; }
+}
+
+/** Save a picture for a loadout; returns its path. */
 export async function uploadArt(actor, file, kind) {
   const maxMB = Number(game.settings.get(MOD, 'artMaxMB') || 5);
   if (!ALLOWED[file.type]) throw new Error('Use a PNG, JPG, WEBP, AVIF or GIF image.');
   if (file.size > maxMB * 1024 * 1024) throw new Error(`That image is over ${maxMB} MB.`);
+  if (!game.user.isGM) { const path = await saveDirect(actor, file, kind); if (path) return path; }
   const dataUrl = await readAsDataURL(file);
   const msg = { op: 'artUpload', reqId: foundry.utils.randomID(), userId: game.user.id, actorId: actor.id, kind, mime: file.type, dataUrl };
   if (game.user.isGM) return saveUpload(msg);
-  if (!game.users.activeGM) throw new Error('A GM needs to be online to save uploaded art. You can paste an image link instead.');
+  if (!game.users.activeGM) throw new Error(mayUpload()
+    ? 'The picture could not be saved. A GM has to log in once first, so the picture folder gets made. An image link works right now.'
+    : 'No GM is online to save the picture. An image link works right now. (With Foundry\'s "Upload New Files" permission, players can save pictures without a GM.)');
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => { pending.delete(msg.reqId); reject(new Error('No answer from the GM after 30 seconds. Try again, or paste an image link.')); }, 30000);
+    const timer = setTimeout(() => { pending.delete(msg.reqId); reject(new Error('No answer from the GM after 30 seconds. Try again, or use an image link.')); }, 30000);
     pending.set(msg.reqId, { resolve, reject, timer });
     game.socket.emit(SOCKET, msg);
   });
@@ -74,7 +99,7 @@ async function saveUpload(msg) {
   const maxMB = Number(game.settings.get(MOD, 'artMaxMB') || 5);
   const bytes = Uint8Array.from(atob(msg.dataUrl.split(',')[1]), (c) => c.charCodeAt(0));
   if (bytes.length > maxMB * 1024 * 1024) throw new Error(`Upload refused: over ${maxMB} MB.`);
-  const folder = `${String(game.settings.get(MOD, 'artFolder') || 'cpr-loadouts').replace(/[^\w\-/]/g, '').replace(/^\/+|\/+$/g, '')}/${actor.id}`;
+  const folder = `${artFolder()}/${actor.id}`;
   await ensureDir(folder);
   const kind = msg.kind === 'token' ? 'token' : 'portrait';
   const file = new File([bytes], `${kind}-${Date.now()}.${ext}`, { type: msg.mime });

@@ -109,9 +109,9 @@ export function readiness(loadout, pool) {
   const missing = res.filter((r) => r.status === 'missing').length;
   const duplicate = res.filter((r) => r.status === 'duplicate').length;
   const parts = [];
-  if (inStash) parts.push(`${inStash} in Stash`);
-  if (missing) parts.push(`${missing} missing`);
-  if (duplicate) parts.push(`${duplicate} duplicated`);
+  if (inStash) parts.push(`${inStash} in a Stash`);
+  if (missing) parts.push(`${missing} not found`);
+  if (duplicate) parts.push(`${duplicate} exist${duplicate === 1 ? 's' : ''} twice`);
   return { inStash, missing, duplicate, text: parts.join(' · ') || 'Ready', level: duplicate || missing ? 'bad' : inStash ? 'stash' : 'ok' };
 }
 
@@ -369,12 +369,12 @@ const ST_LABEL = { equipped: 'Equipped', carried: 'Carried', owned: 'Owned' };
  * Gear the loadout doesn't list is ignored (characters carry lots of it).
  */
 export function wornDiff(loadout, pool, stashName = (id) => id) {
-  const changes = [];
+  const changes = []; let missing = 0;
   const res = resolveAll(loadout, pool);
   for (const r of res) {
     const e = r.entry;
-    if (r.status === 'missing') { changes.push({ name: e.name, text: 'missing' }); continue; }
-    if (r.status === 'duplicate') { changes.push({ name: e.name, text: 'exists more than once' }); continue; }
+    if (r.status === 'missing') { missing += 1; changes.push({ name: e.name, text: 'could not locate on you or in a linked Stash', missing: true }); continue; }
+    if (r.status === 'duplicate') { changes.push({ name: e.name, text: 'exists twice, fix that first' }); continue; }
     const it = r.item;
     if (it.where !== 'char') { changes.push({ name: e.name, text: `in ${stashName(it.where)}` }); continue; }
     const want = e.st === 'equipped' ? 'equipped' : 'carried';
@@ -386,7 +386,40 @@ export function wornDiff(loadout, pool, stashName = (id) => id) {
     if (i.where !== 'char' || !i.slot || i.slot === 'gear' || used.has(i.id) || i.st !== 'equipped') continue;
     changes.push({ name: i.name, text: 'Equipped, not in this loadout' });
   }
-  return { changes, count: changes.length };
+  return { changes, count: changes.length, missing, different: changes.length - missing };
+}
+
+/**
+ * 0.3.16: what gear up will really do to the character's gear, for the preview. `plan` comes from planGearUp.
+ * Returns [{ head, names }]: Draw / Put on / Put away / Take off / Conceal / Make visible. Items that are
+ * already as saved aren't listed.
+ */
+export function stateChanges(plan, pool) {
+  const out = { draw: [], wear: [], away: [], off: [], hide: [], show: [] };
+  const byId = new Map(pool.map((i) => [i.id, i]));
+  for (const p of plan.patches) {
+    const it = byId.get(p.sourceId); if (!it) continue;
+    const hand = it.slot === 'weapon' || it.slot === 'shield'; const on = it.where === 'char' && it.st === 'equipped';
+    if (p.st === 'equipped') { if (!on) (hand ? out.draw : out.wear).push(p.name); continue; }
+    if (on) { (hand ? out.away : out.off).push(p.concealable && p.concealed ? `${p.name} (concealed)` : p.name); continue; }
+    if (p.concealable && !!it.concealed !== !!p.concealed) (p.concealed ? out.hide : out.show).push(p.name);
+  }
+  return [['Draw', out.draw], ['Put on', out.wear], ['Put away', out.away], ['Take off', out.off], ['Conceal', out.hide], ['Make visible', out.show]]
+    .filter(([, names]) => names.length).map(([head, names]) => ({ head, names }));
+}
+
+/**
+ * 0.3.16: the line under the picture. different = gear that changes, asks = carried extras gear up asks about,
+ * inStash = how many come from a Stash, missing = not found, duplicate = exists twice, art = a new picture to put on.
+ */
+export function gearUpLine({ different = 0, asks = 0, inStash = 0, missing = 0, duplicate = 0, art = false, name = '' }) {
+  if (duplicate) return `${duplicate} item${duplicate === 1 ? ' exists' : 's exist'} twice: fix that first`;
+  const did = [];
+  if (different) did.push(`changes ${different}${!inStash ? '' : inStash === different ? ' (from a Stash)' : ` (${inStash} from a Stash)`}`);
+  if (asks) did.push(`asks about ${asks}`);
+  if (!did.length && art) did.push('changes only the picture');
+  if (did.length) return `GEAR UP ${[...did, ...(missing ? [`skips ${missing} not found`] : [])].join(', ')}`;
+  return missing ? `Nothing to change. ${missing} not found.` : `Nothing to change, ${name} has this on`;
 }
 
 /**

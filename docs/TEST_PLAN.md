@@ -115,3 +115,12 @@ Record item counts on the character and the Stash before and after every step (b
 - [ ] Gear up and Store all work with same-name items on both sides (counts checked).
 - [ ] Stash things are amber (button, panel, menu lines, transfer view, notes); bags are cyan.
 
+
+## 17. 0.3.16
+- [ ] A loadout with only missing items: top bar "n not found", under the picture "Nothing to change. n not found.", preview "Nothing to change."
+- [ ] Draw a weapon the loadout has Carried: "1 different, n not found", yellow "Will be put away", preview "Put away (1): <weapon>".
+- [ ] A missing item in a slot says "Not found: <name>" in full, light red, on two lines if needed; its tooltip and ⋮ menu say it could not be located; the menu has no "Save as Carried".
+- [ ] A carried weapon outside the loadout: "Not in this loadout. GEAR UP asks."; the preview asks Keep or store.
+- [ ] Double-click the big picture and the round one: a file dialog; ⋮ and right-click: upload, link, browse, current, remove. The character's portrait and token stay the same until GEAR UP.
+- [ ] As a player with "Upload New Files" and no GM online: the upload saves. Without the permission: a plain message; a link works. With a GM online: the upload saves through the GM.
+- [ ] In the console: no LOADOUT// lettering; notes and names aren't cut off.

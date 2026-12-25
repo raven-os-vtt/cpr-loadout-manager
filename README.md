@@ -6,12 +6,12 @@ Paper-doll loadouts and an in-play inventory manager for **Cyberpunk RED** (RED-
 
 ## What it does
 
-- **Loadouts as tabs**, each with a readiness dot (ready, in a Stash, or missing). Build one by clicking slots, dragging gear from the sheet, or "Copy what I have on".
-- **Gear up with a preview:** what will be fetched, what is missing, and a Keep / Store choice for anything not in the loadout.
+- **Loadouts as tabs**, each with a readiness dot (ready, in a Stash, or not found). Build one by clicking slots, dragging gear from the sheet, or "SAVE WHAT'S ON".
+- **Gear up with a preview:** what comes from a Stash, what changes, what can't be found, and a Keep / Store choice for anything not in the loadout.
 - **Several Stashes per character** (apartment, car trunk, locker). Gear up finds each item wherever it is. Uses RED's own container actors.
 - **Concealment:** carried weapons can be Concealed or Visible, and gear up applies it.
-- **Supplies:** track ammo, grenades and meds against a target count, then Restock or Unload in one click.
-- **Loadout art:** a portrait and token per loadout, swapped on gear up. Players can upload their own.
+- **Supplies:** track ammo, grenades and meds against a target count, then Restock or Put back in one click.
+- **Loadout art:** a portrait and token per loadout, swapped on gear up. Double-click the picture to change it. Players can upload their own: through a GM who is online, or without one if they have Foundry's "Upload New Files" permission. Image links always work.
 - **Right-click everything:** equip, store in a Stash, fetch from a Stash, and (with Go-Bag) put in a bag.
 - **Safe transfers:** moves are journaled, so an interrupted transfer pauses with a Review banner instead of losing gear. The window locks during combat.
 

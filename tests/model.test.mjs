@@ -19,7 +19,7 @@ const street = { ...M.blankLoadout('Street'), entries: [
 
 test('readiness counts stash and missing', () => {
   const r = M.readiness(street, pool);
-  assert.equal(r.inStash, 2); assert.equal(r.missing, 1); assert.equal(r.text, '2 in Stash · 1 missing'); assert.equal(r.level, 'bad');
+  assert.equal(r.inStash, 2); assert.equal(r.missing, 1); assert.equal(r.text, '2 in a Stash · 1 not found'); assert.equal(r.level, 'bad');
 });
 
 test('gear up plan: retrieve, leftovers, stacked clothing kept, concealment', () => {
@@ -220,4 +220,38 @@ test('damage range: plain dice, flat bonuses, not-plain formulas', () => {
   assert.deepEqual(M.damageRange('1d6-2'), { min: 0, max: 4 });
   assert.equal(M.damageRange('2d6 + @stats.body'), null);
   assert.equal(M.damageRange(''), null); assert.equal(M.damageRange('5'), null);
+});
+
+/* ---------------- 0.3.16: clearer words ---------------- */
+
+test('0.3.16 wornDiff keeps missing items apart from real differences', () => {
+  const d = M.wornDiff(street, pool);
+  assert.equal(d.missing, 1); assert.equal(d.different, d.count - 1);
+  assert.equal(d.changes.find((c) => c.name === 'Smart Glasses').text, 'could not locate on you or in a linked Stash');
+  // Kieran's screenshot: three items missing, everything else on. Nothing differs.
+  const l = { ...M.blankLoadout('x'), entries: ['a', 'b', 'c'].map((n) => ({ uid: `u-${n}-gone`, id: n, name: n, type: 'clothing', slot: 'jacket', st: 'equipped' })) };
+  const e = M.wornDiff(l, []); assert.equal(e.count, 3); assert.equal(e.different, 0); assert.equal(e.missing, 3);
+});
+
+test('0.3.16 stateChanges lists only what gear up really changes', () => {
+  const eddies = I('Miss Eddies', 'weapon', 'char', 'equipped', { concealable: true });
+  const hat = I('Hat', 'hat', 'char', 'carried'); const tee = I('Tee', 'top', 'char', 'equipped'); const smg = I('SMG', 'weapon', 'apt'); const chain = I('Chain', 'jewelry', 'char', 'equipped');
+  const knife = I('Knife', 'weapon', 'char', 'carried', { concealable: true, concealed: true });
+  const p = [eddies, hat, tee, smg, chain, knife];
+  const l = { ...M.blankLoadout('x'), entries: [{ ...M.entryFromItem(eddies, 'carried'), concealed: true }, M.entryFromItem(hat, 'equipped'), M.entryFromItem(tee, 'equipped'), M.entryFromItem(smg, 'equipped'), { ...M.entryFromItem(knife, 'carried'), concealed: false }] };
+  const plan = M.planGearUp({ loadout: l, pool: p, mode: 'stash', leftStash: 'apt', choices: { 'u-Chain': 'keep' } });
+  assert.deepEqual(M.stateChanges(plan, p), [{ head: 'Draw', names: ['SMG'] }, { head: 'Put on', names: ['Hat'] }, { head: 'Put away', names: ['Miss Eddies (concealed)'] }, { head: 'Take off', names: ['Chain'] }, { head: 'Make visible', names: ['Knife'] }]);
+  const same = M.fromCurrent(M.blankLoadout('y'), p.filter((i) => i.where === 'char'));
+  assert.deepEqual(M.stateChanges(M.planGearUp({ loadout: same, pool: p, mode: 'stash', leftStash: 'apt' }), p), []);
+});
+
+test('0.3.16 gearUpLine says what gear up will do', () => {
+  assert.equal(M.gearUpLine({ missing: 3 }), 'Nothing to change. 3 not found.');
+  assert.equal(M.gearUpLine({ different: 1, missing: 3 }), 'GEAR UP changes 1, skips 3 not found');
+  assert.equal(M.gearUpLine({ different: 3, inStash: 2 }), 'GEAR UP changes 3 (2 from a Stash)');
+  assert.equal(M.gearUpLine({ different: 2, inStash: 2 }), 'GEAR UP changes 2 (from a Stash)');
+  assert.equal(M.gearUpLine({ different: 3, asks: 1, missing: 2 }), 'GEAR UP changes 3, asks about 1, skips 2 not found');
+  assert.equal(M.gearUpLine({ art: true }), 'GEAR UP changes only the picture');
+  assert.equal(M.gearUpLine({ name: 'Ivars' }), 'Nothing to change, Ivars has this on');
+  assert.equal(M.gearUpLine({ duplicate: 1, different: 4 }), '1 item exists twice: fix that first');
 });

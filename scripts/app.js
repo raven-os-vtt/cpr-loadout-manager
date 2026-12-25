@@ -1,5 +1,5 @@
 /**
- * CPR Loadout Manager 0.3.15 — the Loadout window (ApplicationV2 + Handlebars).
+ * CPR Loadout Manager 0.3.16 — the Loadout window (ApplicationV2 + Handlebars).
  * Re-renders in place; refreshes live from item / actor / combat hooks (see main.js).
  */
 import * as M from './model.js';
@@ -13,6 +13,9 @@ import { applyArt, uploadArt, cleanImageLink } from './art.js';
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const esc = (s) => foundry.utils.escapeHTML?.(String(s ?? '')) ?? String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const OPEN = new Map();
+const NOT_FOUND = 'Could not locate on you or in a linked Stash';
+/** "Not enough X (8 short), Y (1 short)." */
+const shortText = (list) => (list.length ? `Not enough ${list.map((s) => `${s.name} (${s.short} short)`).join(', ')}.` : '');
 
 export function openLoadout(actor) {
   if (!actor || actor.type !== 'character' || !(actor.isOwner || game.user.isGM)) return ui.notifications.warn('Select a Cyberpunk RED character you own.');
@@ -156,14 +159,16 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const busy = !!ui.progress || locked;
     const ed = ui.editing && !!cur;
     const whereCls = (it) => (!it ? 'missing' : it.where === 'char' ? 'on' : 'stash');
-    const whereTxt = (it, status) => (status === 'duplicate' ? 'Duplicated!' : !it ? 'Missing' : it.where === 'char' ? `On ${actor.name}` : this.stashName(it.where));
+    const whereTxt = (it, status) => (status === 'duplicate' ? 'Exists twice' : !it ? 'Not found' : it.where === 'char' ? `On ${actor.name}` : this.stashName(it.where));
     const res = cur ? M.resolveAll(cur, pool) : [];
     const key = (e) => JSON.stringify(e.uid ? { uid: e.uid } : { id: e.id, name: e.name });
 
     // 0.3.2: outside Edit the window shows the LIVE character, with the selected loadout as an overlay
-    // ("→ … on gear up"). Edit mode shows the saved plan, as before.
+    // (yellow "Will …" notes = what gear up will do, 0.3.16). Edit mode shows the saved plan, as before.
     const live = A.managedItems(actor, 'char');
-    const liveView = this.liveView({ actor, cur, res, live, pool, key, busy, whereTxt, whereCls });
+    // 0.3.16: carried extras gear up will ask Keep / Store about (packed items, stacks and "no Stash" are never asked).
+    const asked = new Set(cur ? M.planGearUp({ loadout: cur, pool, mode: 'stash', leftStash: this.defaultStash(stashes) }).leftovers.filter((l) => !l.forced).map((l) => l.item.id) : []);
+    const liveView = this.liveView({ actor, cur, res, live, pool, key, busy, whereTxt, whereCls, asked });
 
     // Weapons (and a shield, if any): plan view, used in Edit
     const planWeapons = res.filter((r) => r.entry.slot === 'weapon' || r.entry.slot === 'shield').map((r) => {
@@ -211,7 +216,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
       const options = pool.filter((i) => i.slot === ui.swap.slot && i.id !== ui.swap.replaceId && !(M.LIST_SLOTS.includes(i.slot) && i.slot !== 'weapon' && i.where === 'char' && i.st === 'equipped'))
         .map((i) => ({ id: i.id, where: i.where, name: i.name, img: i.img, whereTxt: whereTxt(i) + (i.where === 'char' && i.st === 'equipped' ? ' · Equipped' : ''), whereCls: whereCls(i) }));
       picker = { ...ui.swap, label: ui.swap.label, options, empty: !options.length, clearable: false, action: 'swapPick', close: 'closeSwap', now: true,
-        note: `Equips the one you pick on ${actor.name} now${ui.swap.replaceName ? `; ${ui.swap.replaceName} becomes Carried` : ''}. Items in a Stash are fetched first. The loadout itself doesn't change.` };
+        note: `Equips the one you pick on ${actor.name} now${ui.swap.replaceName ? `; ${ui.swap.replaceName} becomes Carried` : ''}. Something in a Stash is taken out first. The saved loadout doesn't change.` };
     }
 
     // Armor SP from the loadout's armor
@@ -228,20 +233,20 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const stacks = this.allStacks(stashes);
     const targets = cur?.supplies ?? {};
     const supStash = this.supplyStash(stashes);
-    const supplies = M.supplyRows(targets, stacks).map((r) => ({ ...r, count: r.tracked ? `${r.have} / ${r.target}` : `${r.have} · extra`, atMin: r.tracked && r.target <= 1 }));
+    const supplies = M.supplyRows(targets, stacks).map((r) => ({ ...r, count: r.tracked ? `${r.have} / ${r.target}` : `${r.have} · no target`, atMin: r.tracked && r.target <= 1 }));
     const restockPlan = M.planSupplies({ targets, stacks, stashId: supStash, kind: 'restock' });
     const unloadPlan = M.planSupplies({ targets, stacks, stashId: supStash, kind: 'unload' });
     const stashNames = Object.fromEntries(stashes.map((s) => [s.id, s.name]));
     const gearKeys = new Set((cur?.entries ?? []).filter((e) => e.slot === 'gear').map((e) => M.supplyKey('gear', e.name)));
     const addable = ui.addSupply ? M.addableSupplies(targets, stacks, stashNames, gearKeys) : [];
 
-    // Worn loadout (option C): ring on its tab + "WEARING x · n changes" in the top bar
+    // Worn loadout (option C): ring on its tab + "WEARING x · n different, n not found" in the top bar
     const prefs = this.prefs;
     const wornL = loadouts.find((l) => l.id === prefs.worn?.id) ?? null;
     let worn = null;
     if (wornL) {
       const d = M.wornDiff(wornL, pool, (id) => this.stashName(id));
-      worn = { name: wornL.name, count: d.count, ok: !d.count, text: d.count ? `${d.count} change${d.count === 1 ? '' : 's'}` : 'as geared up', changes: d.changes, open: ui.showChanges && d.count > 0 };
+      worn = { name: wornL.name, count: d.count, ok: !d.count, missing: d.missing > 0, text: [d.different ? `${d.different} different` : '', d.missing ? `${d.missing} not found` : ''].filter(Boolean).join(', '), changes: d.changes, open: ui.showChanges && d.count > 0 };
     }
 
     // Inventory: everything on the character that isn't shown above
@@ -269,45 +274,49 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
       const plan = M.planGearUp({ loadout: cur, pool, mode: ui.preview.mode, choices, leftStash, defaultChoice: this.prefs.defaultChoice });
       const sup = ui.preview.mode === 'stash' && ui.preview.restock ? M.planSupplies({ targets, stacks: this.stacksAfterMoves(stacks, plan, leftStash), stashId: leftStash, kind: 'both', untracked: false }) : { ops: [], short: [] };
       const lines = [];
-      if (ui.preview.mode === 'stash') lines.push({ head: `Retrieve (${plan.retrieve.length}):`, body: plan.retrieve.map((r) => `${r.item.name} from ${this.stashName(r.item.where)}`).join(', ') || `nothing, everything is on ${actor.name}` });
-      else if (plan.skipped.length) lines.push({ head: `Skipped, in a Stash (${plan.skipped.length}):`, body: plan.skipped.map((e) => e.name).join(', ') });
+      if (plan.retrieve.length) lines.push({ head: `Get from a Stash (${plan.retrieve.length}):`, body: plan.retrieve.map((r) => `${r.item.name} from ${this.stashName(r.item.where)}`).join(', ') });
+      if (plan.skipped.length) lines.push({ head: `Skipped, in a Stash (${plan.skipped.length}):`, body: plan.skipped.map((e) => e.name).join(', ') });
       const bagName = (id, where) => (where === 'char' ? actor : game.actors.get(where))?.items.get(id)?.name ?? 'its bag';
-      if (plan.ridesAlong.length) lines.push({ head: `Inside a bag (${plan.ridesAlong.length}):`, body: plan.ridesAlong.map((r) => `${r.item.name} comes in ${bagName(r.bag, r.item.where)}`).join(', ') });
-      if (plan.unpackFirst.length) lines.push({ head: `Taken out first (${plan.unpackFirst.length}):`, body: plan.unpackFirst.map((u) => `${u.item.name} from ${bagName(u.bag, 'char')}, stays on you`).join(', ') });
-      if (plan.missing.length) lines.push({ head: `Missing, skipped (${plan.missing.length}):`, body: plan.missing.map((e) => e.name).join(', ') });
-      if (plan.duplicate.length) lines.push({ head: 'Blocked:', body: `${plan.duplicate.map((e) => e.name).join(', ')} exists more than once. Sort that out on the sheets first.`, bad: true });
+      if (plan.ridesAlong.length) lines.push({ head: `Comes along in a bag (${plan.ridesAlong.length}):`, body: plan.ridesAlong.map((r) => `${r.item.name} in ${bagName(r.bag, r.item.where)}`).join(', ') });
+      if (plan.unpackFirst.length) lines.push({ head: `Taken out of a bag first (${plan.unpackFirst.length}):`, body: plan.unpackFirst.map((u) => `${u.item.name} from ${bagName(u.bag, 'char')}, stays on you`).join(', ') });
+      // 0.3.16: say what really changes on the character, not "wear the loadout as saved".
+      const changes = M.stateChanges(plan, pool);
+      for (const c of changes) lines.push({ head: `${c.head} (${c.names.length}):`, body: c.names.join(', ') });
+      if (!plan.retrieve.length && !plan.ridesAlong.length && !changes.length && !plan.leftovers.some((l) => l.decision === 'store') && !plan.blocked) lines.push({ head: 'Nothing to change.', body: plan.missing.length ? 'Everything that could be found is already on.' : `${actor.name} already has this on.` });
+      if (plan.missing.length) lines.push({ bad: true, head: `Not found, skipped (${plan.missing.length}):`, body: plan.missing.map((e) => e.name).join(', ') });
+      if (plan.duplicate.length) lines.push({ head: 'Fix this first:', body: `${plan.duplicate.map((e) => e.name).join(', ')} exists twice. Sort that out on the sheets.`, bad: true });
       const weightLine = this.loadAfter(plan, loadNow);
       if (weightLine) lines.push(weightLine);
-      lines.push({ head: 'Then:', body: 'wear the loadout as saved, including which weapons are concealed.' });
       preview = {
         mode: ui.preview.mode, title: `${ui.preview.mode === 'stash' ? 'Gear up' : 'Equip only'}: ${cur.name}`, lines,
         leftovers: plan.leftovers.map((l) => ({
           key: l.item.uid ?? l.item.id, name: l.item.name, note: l.item.slot === 'weapon' ? 'weapon' : (M.SLOT_LABEL[l.item.slot] ?? '').toLowerCase(),
-          keep: l.decision === 'keep', store: l.decision === 'store', locked: !!l.forced, why: l.forced === 'stacked' ? 'stack, kept' : '',
+          keep: l.decision === 'keep', store: l.decision === 'store', locked: !!l.forced, why: l.forced === 'stacked' ? 'a stack, stays on you' : '',
         })),
         hasLeftovers: plan.leftovers.length > 0, canStore: ui.preview.mode === 'stash' && !!leftStash,
         stashOptions: stashes.map((s) => ({ id: s.id, name: s.name, selected: s.id === leftStash })),
         restock: !!ui.preview.restock, supText: sup.ops.length ? sup.ops.map((o) => `${o.name} ${o.to === 'char' ? '+' : '−'}${o.n}`).join(', ') : 'nothing to do',
-        supShort: sup.short.map((s) => `${s.name} ${s.short} short`).join(', '),
-        art: !!(cur.art?.apply ?? true), hasArt: !!(cur.art?.portrait || cur.art?.token), blocked: plan.blocked,
+        supShort: shortText(sup.short), artText: this.artState(cur).preview, blocked: plan.blocked,
       };
     }
 
-    let ready = cur ? M.readiness(cur, pool) : null;
-    const diffCount = cur ? M.wornDiff(cur, pool).count : 0;
-    if (cur && !ed && ready.level !== 'bad') {
-      const n = diffCount;
-      ready = { level: n ? 'stash' : 'ok', text: n ? `${n} change${n === 1 ? '' : 's'} on gear up${ready.inStash ? ` · ${ready.text}` : ''}` : `Matches what ${actor.name} has on` };
+    let ready = cur ? M.readiness(cur, pool) : null; let legend = false;
+    const art = this.artState(cur);
+    if (cur && !ed) {
+      const { different } = M.wornDiff(cur, pool); const { missing, duplicate, inStash } = ready;
+      const asks = live.filter((i) => asked.has(i.id) && i.st !== 'equipped').length;
+      legend = different - duplicate + asks > 0;
+      ready = { level: duplicate || missing ? 'bad' : different || asks || art.pending ? 'stash' : 'ok', text: M.gearUpLine({ different, asks, inStash, missing, duplicate, art: art.pending, name: actor.name }) };
     }
     return {
       actorName: actor.name, isGM: game.user.isGM, canBrowse: game.user.can?.('FILES_BROWSE') ?? game.user.isGM,
       locked, busy, recovery: !!(tx || stx), recoveryText: tx ? `Transfer interrupted: ${tx.rootName} (${tx.phase}).` : stx ? `Supply move interrupted: ${stx.name}.` : '',
       tabDoll: ui.tab === 'doll', tabStash: ui.tab === 'stash',
-      loadouts: loadouts.map((l) => { const r = M.readiness(l, pool); return { id: l.id, name: l.name, active: cur?.id === l.id && ui.tab === 'doll', level: r.level, worn: l.id === wornL?.id, thumb: l.art?.token || l.art?.portrait || null, initials: l.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() }; }),
+      loadouts: loadouts.map((l) => { const r = M.readiness(l, pool); return { id: l.id, name: l.name, active: cur?.id === l.id && ui.tab === 'doll', level: r.level, tip: `${l.id === wornL?.id ? 'Geared up in this one. ' : ''}${{ ok: 'Everything in it is on you.', stash: 'Some of it is in a Stash.', bad: r.duplicate ? 'Something in it exists twice.' : "Something in it wasn't found." }[r.level]}`, worn: l.id === wornL?.id, thumb: l.art?.token || l.art?.portrait || null, initials: l.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() }; }),
       noSet: busy || ed || !!tx || !!stx || !cur || !M.planDiffersFromCurrent(cur, live), undo: !!(ui.undo && ui.undo.id === cur?.id),
       hint: loadouts.length === 1 && !ed && ui.tab === 'doll' && !prefs.hintDone,
       worn, gear, invGroups, invCount, invOpen: ui.invOpen, supOpen: ui.supOpen !== false, ctxMenu, stashPanel: ui.stashPanel, liveMode: !ed,
-      cur: cur ? { id: cur.id, name: cur.name, ready: ready.text, level: ready.level, portrait: cur.art?.portrait || null, token: cur.art?.token || null, initials: cur.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase(), applyArt: cur.art?.apply ?? true } : null,
+      cur: cur ? { id: cur.id, name: cur.name, ready: ready.text, level: ready.level, legend, artNote: art.note, artPending: art.pending, portrait: cur.art?.portrait || null, token: cur.art?.token || null, initials: cur.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase(), applyArt: cur.art?.apply ?? true } : null,
       editing: ed, confirmDelete: ui.confirmDelete, picker,
       weaponsEquipped: weapons.filter((w) => w.equipped), weaponsCarried: weapons.filter((w) => !w.equipped),
       groups, sp, load,
@@ -328,12 +337,13 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
    * Live rows: what the character has on now, each with an overlay saying what gear up to the selected
    * loadout would change. Plan items that aren't on the character yet appear as dashed "ghost" rows.
    */
-  liveView({ actor, cur, res, live, key, busy, whereTxt, whereCls }) {
-    const L = cur?.name ?? '';
+  liveView({ actor, cur, res, live, key, busy, whereTxt, whereCls, asked = new Set() }) {
     const planOf = (it) => res.find((r) => r.item?.where === 'char' && r.item.id === it.id) ?? null;
-    const ST = { equipped: 'Equipped', carried: 'Carried' };
-    const ghostText = (r) => (r.status === 'missing' ? 'missing, skipped on gear up' : r.status === 'duplicate' ? 'exists twice; gear up blocked'
-      : r.item.where !== 'char' ? `→ from ${this.stashName(r.item.where)} on gear up` : `→ ${ST[r.entry.st]} on gear up`);
+    // 0.3.16 wording: a yellow note starts with "Will"; what gear up can't do is light red ("Not found", "Exists twice").
+    const WILL = { equipped: 'Will be equipped', carried: 'Will be put away' };
+    const ASKS = 'Not in this loadout. GEAR UP asks.';
+    const ghost = (r) => (r.status === 'missing' ? { over: `${NOT_FOUND}. GEAR UP skips it.`, overBad: true } : r.status === 'duplicate' ? { over: 'Fix this before GEAR UP', overBad: true }
+      : { over: r.item.where !== 'char' ? `Will come from ${this.stashName(r.item.where)}` : WILL[r.entry.st] });
     const shownIds = new Set();
 
     // Weapons
@@ -343,9 +353,9 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
       const drawn = it.st === 'equipped'; const can = !!it.concealable;
       let over = ''; let note = '';
       if (cur) {
-        if (!r) { if (drawn) over = `→ Carried on gear up (not in ${L})`; else note = `not in ${L}`; }
-        else if (r.entry.st !== it.st) over = `→ ${ST[r.entry.st]} on gear up`;
-        else if (can && !drawn && !!r.entry.concealed !== !!it.concealed) over = `→ ${r.entry.concealed ? 'Concealed' : 'Visible'} on gear up`;
+        if (!r) { if (drawn) over = asked.has(it.id) ? ASKS : WILL.carried; else note = asked.has(it.id) ? ASKS : 'Not in this loadout'; }
+        else if (r.entry.st !== it.st) over = WILL[r.entry.st];
+        else if (can && !drawn && !!r.entry.concealed !== !!it.concealed) over = `Will be ${r.entry.concealed ? 'concealed' : 'visible'}`;
       }
       return {
         itemId: it.id, key: r ? key(r.entry) : '', name: it.name, img: it.img, uuid: doc?.uuid ?? '',
@@ -360,7 +370,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
     for (const r of res.filter((x) => (x.entry.slot === 'weapon' || x.entry.slot === 'shield') && !(x.item?.where === 'char' && x.item.st !== 'owned'))) {
       if (r.item?.where === 'char') shownIds.add(r.item.id);
       weapons.push({ ghost: true, key: key(r.entry), name: r.entry.name, img: r.item ? this.docFor(r.item)?.img ?? '' : '', uuid: r.item ? this.docFor(r.item)?.uuid ?? '' : '', where: whereTxt(r.item, r.status), whereCls: whereCls(r.item),
-        equipped: r.entry.st === 'equipped', over: ghostText(r), concealLabel: '', concealDisabled: true });
+        equipped: r.entry.st === 'equipped', ...ghost(r), concealLabel: '', concealDisabled: true });
     }
 
     // Paper-doll slots
@@ -370,17 +380,17 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
         const li = live.filter((i) => i.slot === slot && i.st === 'equipped')[pos] ?? null;
         const r = res.filter((x) => x.entry.slot === slot)[pos] ?? null;
         const label = slot === 'jewelry' ? `Jewelry ${pos + 1}` : M.SLOT_LABEL[slot];
-        let over = ''; let note = '';
+        let over = ''; let note = ''; let tip = ''; let overBad = false;
         const carriedAsPlanned = r && !li && r.entry.st === 'carried' && r.item?.where === 'char' && r.item.st === 'carried';
         if (carriedAsPlanned) note = `${r.entry.name} · Carried`;
         else if (cur) {
-          if (r && li && r.item?.where === 'char' && r.item.id === li.id) over = r.entry.st === 'equipped' ? '' : '→ Carried on gear up';
-          else if (r && r.entry.st === 'carried') over = `→ ${r.entry.name} Carried${r.item && r.item.where !== 'char' ? ` from ${this.stashName(r.item.where)}` : ''}`;
-          else if (r) over = r.status === 'missing' ? `→ ${r.entry.name} (missing)` : r.status === 'duplicate' ? `→ ${r.entry.name} (twice!)` : `→ ${r.entry.name}${r.item.where !== 'char' ? ` from ${this.stashName(r.item.where)}` : ''}`;
-          else if (li && !planOf(li)) over = '→ off on gear up';
+          if (r && li && r.item?.where === 'char' && r.item.id === li.id) over = r.entry.st === 'equipped' ? '' : 'Will come off';
+          else if (r && !r.item) { overBad = true; over = `${r.status === 'missing' ? 'Not found' : 'Exists twice'}: ${r.entry.name}`; tip = r.status === 'missing' ? `${r.entry.name}: ${NOT_FOUND[0].toLowerCase()}${NOT_FOUND.slice(1)}. GEAR UP skips it.` : `${r.entry.name} exists twice. Fix this before GEAR UP.`; }
+          else if (r) { over = `Will ${r.entry.st === 'carried' ? 'carry' : 'wear'} ${r.entry.name}`; if (r.item.where !== 'char') tip = `${r.entry.name} comes from ${this.stashName(r.item.where)}.`; }
+          else if (li && !planOf(li)) over = 'Will come off';
         }
         if (li) shownIds.add(li.id);
-        const base = { slot, pos, label, over, note, itemId: li?.id ?? '', key: r ? key(r.entry) : '' };
+        const base = { slot, pos, label, over, note, tip, overBad, itemId: li?.id ?? '', key: r ? key(r.entry) : '' };
         if (!li) return { ...base, empty: true, hint: '' };
         const doc = actor.items.get(li.id);
         return { ...base, name: li.name, img: li.img, uuid: doc?.uuid ?? '', where: `On ${actor.name}`, whereCls: 'on', state: '' };
@@ -392,11 +402,11 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
       shownIds.add(it.id);
       const r = planOf(it); const doc = actor.items.get(it.id);
       return { itemId: it.id, key: r ? key(r.entry) : '', name: it.name, img: it.img, uuid: doc?.uuid ?? '', where: `On ${actor.name}`, whereCls: 'on', equipped: true, state: 'Equipped',
-        over: cur && r && r.entry.st !== 'equipped' ? '→ Carried on gear up' : '', live: true };
+        over: cur && r && r.entry.st !== 'equipped' ? WILL.carried : '', live: true };
     });
     for (const r of res.filter((x) => x.entry.slot === 'gear' && x.entry.st === 'equipped' && !(x.item?.where === 'char' && x.item.st === 'equipped'))) {
       if (r.item?.where === 'char') shownIds.add(r.item.id);
-      gear.push({ ghost: true, key: key(r.entry), name: r.entry.name, img: r.item ? this.docFor(r.item)?.img ?? '' : '', uuid: r.item ? this.docFor(r.item)?.uuid ?? '' : '', where: whereTxt(r.item, r.status), whereCls: whereCls(r.item), state: '', over: r.item?.where === 'char' ? '→ Equipped on gear up' : ghostText(r) });
+      gear.push({ ghost: true, key: key(r.entry), name: r.entry.name, img: r.item ? this.docFor(r.item)?.img ?? '' : '', uuid: r.item ? this.docFor(r.item)?.uuid ?? '' : '', where: whereTxt(r.item, r.status), whereCls: whereCls(r.item), state: '', ...ghost(r) });
     }
     return { weapons, groups, gear, shownIds };
   }
@@ -435,7 +445,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (c.tab) {
       const l = this.loadouts.find((x) => x.id === c.tab); if (!l) return null;
       return { x: c.x, y: c.y, title: l.name, note: 'Loadouts only; no gear moves.', items: [
-        { action: 'tabRename', label: 'Rename…' }, { action: 'tabDuplicate', label: 'Duplicate' }, { action: 'tabDelete', label: 'Delete…', bad: true }] };
+        { action: 'tabRename', label: 'Rename…' }, { action: 'tabDuplicate', label: 'Copy' }, { action: 'tabDelete', label: 'Delete…', bad: true }] };
     }
     // 0.3.5: a row in a bag's contents (Inventory panel) gets one action, Take out (Lawless, 2026-12-20).
     if (c.packed) {
@@ -443,49 +453,58 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
       const items = [{ action: 'openItem', label: 'Open item sheet', uuid: raw.uuid }];
       // 0.3.7: Equip straight from the bag (Lawless); Go-Bag takes an item out of its bag when it's equipped.
       const canEquip = !!A.slotOf(raw) && raw.system?.equipped !== undefined;
-      if (bagId) items.push({ heading: 'Now' },
-        ...(canEquip ? [{ action: 'equipPacked', label: raw.type === 'weapon' ? 'Draw · Equip' : 'Equip', id: raw.id, disabled: blocked }] : []),
-        { action: 'takeOut', label: `Take out of ${this.actor.items.get(bagId)?.name ?? 'the bag'} · Carried`, id: raw.id, disabled: blocked, cyan: true }, ...this.bagSub(raw, 'Move to another bag', blocked));
+      if (bagId) items.push({ heading: 'Do it now' },
+        ...(canEquip ? [{ action: 'equipPacked', label: raw.type === 'weapon' ? 'Draw (Equipped)' : 'Equip', id: raw.id, disabled: blocked }] : []),
+        { action: 'takeOut', label: `Take out of ${this.actor.items.get(bagId)?.name ?? 'the bag'}`, id: raw.id, disabled: blocked, cyan: true }, ...this.bagSub(raw, 'Move to another bag', blocked));
       return { x: c.x, y: c.y, title: raw.name, items, note: 'Packed items stay in their bag until you take them out.' };
+    }
+    // 0.3.16: the loadout's pictures, from the main view.
+    if (c.art) {
+      const cur = this.current(); if (!cur) return null; const k = c.art; const set = !!cur.art?.[k];
+      return { x: c.x, y: c.y, title: k === 'token' ? 'Token picture' : 'Portrait', note: `Saved in ${cur.name}. ${this.actor.name} only changes at GEAR UP.`, items: [
+        { action: 'uploadArt', label: 'Upload a picture…', id: k }, { action: 'linkArt', label: 'Use a link…', id: k },
+        ...((game.user.can?.('FILES_BROWSE') ?? game.user.isGM) ? [{ action: 'browseArt', label: 'Browse the server…', id: k }] : []),
+        { action: 'currentLook', label: `Use ${this.actor.name}'s current ${k === 'token' ? 'token' : 'portrait'}`, id: k },
+        ...(set ? [{ action: 'clearArt', label: 'Remove this picture', id: k, bad: true }] : [])] };
     }
     const t = this.ctxTarget(res); if (!t) return null;
     if (t.raw) {
       const items = [{ action: 'openItem', label: 'Open item sheet', uuid: t.raw.uuid }];
       const bagLines = this.bagSub(t.raw, 'Put in bag', blocked);
-      if (bagLines.length) items.push({ heading: 'Now' }, ...bagLines);
+      if (bagLines.length) items.push({ heading: 'Do it now' }, ...bagLines);
       return { x: c.x, y: c.y, title: t.raw.name, items, note: locked ? 'Locked while in combat.' : 'Stacks (drugs, ammo, gear) go to a Stash with Supplies.' };
     }
     const { it, r, live } = t;
     const doc = it ? this.docFor(it) : null; const items = [];
     const off = blocked; const cur = this.current(); const W = t.slot === 'weapon';
     if (doc) items.push({ action: 'openItem', label: 'Open item sheet', uuid: doc.uuid });
-    items.push({ heading: 'Now · moves real gear' });
+    items.push({ heading: 'Do it now' });
     if (it?.where === 'char') {
-      if (it.st === 'equipped') items.push({ action: 'ctxKeep', label: W ? 'Put away · keep Carried' : 'Unequip · keep Carried', disabled: off });
-      else items.push({ action: 'ctxEquip', label: W ? 'Draw · Equip' : 'Equip', disabled: off });
-      const eq = it.st === 'equipped'; const bagged = GB.packedIn(doc);
-      if (bagged) items.push({ action: 'takeOut', label: `Take out of ${this.actor.items.get(bagged)?.name ?? 'its bag'} · Carried`, id: doc.id, disabled: off, cyan: true });
+      if (it.st === 'equipped') items.push({ action: 'ctxKeep', label: W ? 'Put away (Carried)' : 'Take off (Carried)', disabled: off });
+      else items.push({ action: 'ctxEquip', label: W ? 'Draw (Equipped)' : 'Equip', disabled: off });
+      const bagged = GB.packedIn(doc);
+      if (bagged) items.push({ action: 'takeOut', label: `Take out of ${this.actor.items.get(bagged)?.name ?? 'its bag'}`, id: doc.id, disabled: off, cyan: true });
       // 0.3.6: one line per destination kind; it folds out to the linked Stashes / the bags on the character.
-      items.push({ action: 'ctxSub', sub: 'stash', label: `${eq ? 'Unequip · store' : 'Store'} in a Stash`, fold: true, open: c.sub === 'stash', stash: true, disabled: off || !stashes.length });
+      items.push({ action: 'ctxSub', sub: 'stash', label: 'Store in a Stash', fold: true, open: c.sub === 'stash', stash: true, disabled: off || !stashes.length });
       if (c.sub === 'stash') for (const s of stashes) items.push({ action: 'ctxStore', label: s.name, id: s.id, disabled: off, stash: true, subitem: true });
-      if (doc) items.push(...this.bagSub(doc, bagged ? 'Move to another bag' : eq ? 'Unequip · put in bag' : 'Put in bag', off));
+      if (doc) items.push(...this.bagSub(doc, bagged ? 'Move to another bag' : 'Put in bag', off));
     } else if (it) {
       items.push({ action: 'ctxRetrieve', label: `Get from ${this.stashName(it.where)} and equip`, disabled: off, stash: true });
     } else if (r) {
-      items.push({ label: r.status === 'duplicate' ? 'Exists more than once; check the sheets' : 'Not found on you or in a linked Stash', disabled: true });
+      items.push({ label: r.status === 'duplicate' ? 'Exists twice: fix that on the sheets first' : NOT_FOUND, disabled: true });
     }
-    items.push({ action: 'ctxSwap', label: it?.where === 'char' && it.st === 'equipped' ? 'Swap for…' : 'Equip from…', disabled: off });
+    items.push({ action: 'ctxSwap', label: it?.where === 'char' && it.st === 'equipped' ? 'Swap for…' : !it && !r ? 'Choose something to equip…' : W && it ? 'Equip a different weapon…' : 'Equip something else…', disabled: off });
     // Loadout section: edits the saved plan only, nothing moves.
     if (cur) {
-      items.push({ heading: `Loadout · ${cur.name}` });
+      items.push({ heading: `Change the saved loadout · ${cur.name}` });
       if (live && (!r || r.item?.id !== live.id)) items.push({ action: 'ctxPlanUse', label: `Use this in ${cur.name}`, purple: true });
-      if (r && !t.fixed) items.push({ action: 'ctxPlanState', label: r.entry.st === 'equipped' ? 'Set Carried in loadout' : 'Set Equipped in loadout', purple: true });
-      if (t.fixed) items.push({ action: 'ctxPlanChange', label: r ? 'Change in loadout…' : 'Set in loadout…', purple: true });
-      if (r) items.push({ action: 'ctxPlanRemove', label: `Remove ${r.entry.name} from loadout`, purple: true });
+      if (r?.item && !t.fixed) items.push({ action: 'ctxPlanState', label: r.entry.st === 'equipped' ? 'Save as Carried' : 'Save as Equipped', purple: true });
+      if (t.fixed) items.push({ action: 'ctxPlanChange', label: r ? 'Choose another for the loadout…' : 'Choose for the loadout…', purple: true });
+      if (r) items.push({ action: 'ctxPlanRemove', label: `Remove${live && r.item?.id !== live.id ? ` ${r.entry.name}` : ''} from ${cur.name}`, purple: true });
     }
     return {
       x: c.x, y: c.y, title: live?.name ?? r?.entry.name ?? `${t.label} (empty)`, items,
-      note: locked ? 'Locked while in combat.' : 'Now = the real item changes. Loadout = only the saved plan changes.',
+      note: locked ? 'Locked while in combat.' : cur ? `The top part moves the real item. The bottom part only changes what ${cur.name} remembers.` : '',
     };
   }
 
@@ -522,7 +541,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
     for (const s of plan.store) { const doc = this.docFor(s.item); if (doc) delta -= A.movingLoad(doc); }
     for (const u of plan.unpackFirst) { const doc = this.docFor(u.item); if (doc) delta += A.looseLoad(doc); }
     const after = Math.round((loadNow.current + delta) * 10) / 10;
-    return { head: 'Load after:', body: `≈ ${after} / ${loadNow.max}${after > loadNow.max ? ' · OVER CAPACITY (gear up still allowed)' : ''} (now ${loadNow.current})`, bad: after > loadNow.max };
+    return { head: 'Load after:', body: `≈ ${after} / ${loadNow.max}${after > loadNow.max ? ' · OVER CAPACITY (GEAR UP still works)' : ''}${Number(after) === Number(loadNow.current) ? ', no change' : ` (now ${loadNow.current})`}`, bad: after > loadNow.max };
   }
 
   stashTabContext(stashes, blocked) {
@@ -530,7 +549,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!stashes.some((s) => s.id === ui.stashView)) ui.stashView = stashes[0]?.id ?? null;
     const view = stashes.find((s) => s.id === ui.stashView);
     const inside = (i, owner) => { if (i.packedIn) return ` · in ${owner.items.get(i.packedIn)?.name ?? 'a bag'}`; const n = i.bag ? GB.contentsDeep(owner, i.id).length : 0; return n ? ` · +${n} inside` : ''; };
-    const row = (i, owner) => ({ bagTxt: inside(i, owner), id: i.id, name: i.name, img: i.img, slot: M.SLOT_LABEL[i.slot] ?? i.type, st: i.st === 'equipped' ? 'Equipped' : i.st === 'carried' ? 'Carried' : 'Owned', on: ui.picked.has(i.id), uuid: this.docFor(i)?.uuid ?? '' });
+    const row = (i, owner) => ({ bagTxt: inside(i, owner), id: i.id, name: i.name, img: i.img, slot: M.SLOT_LABEL[i.slot] ?? i.type, st: i.st === 'equipped' ? 'Equipped' : 'Carried', on: ui.picked.has(i.id), uuid: this.docFor(i)?.uuid ?? '' });
     const onList = A.managedItems(this.actor, 'char').map((i) => row(i, this.actor));
     const inList = view ? A.managedItems(view, view.id).map((i) => row(i, view)) : [];
     const linked = new Set(stashes.map((s) => s.id));
@@ -560,7 +579,8 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
     el.querySelector('[name="supplyStash"]')?.addEventListener('change', (ev) => S.setPrefs(this.actor, { supplyStash: ev.target.value }));
     el.querySelector('[name="stashView"]')?.addEventListener('change', (ev) => { this.ui.stashView = ev.target.value; this.ui.picked.clear(); this.render(); });
     el.querySelectorAll('[name="picked"]').forEach((box) => box.addEventListener('change', (ev) => { if (ev.target.checked) this.ui.picked.add(ev.target.value); else this.ui.picked.delete(ev.target.value); this.render(); }));
-    el.querySelector('[name="artFile"]')?.addEventListener('change', (ev) => this.onArtFile(ev));
+    // 0.3.16: double-click the big picture or the round one to choose a new file.
+    el.querySelectorAll('[data-ctx-art]').forEach((node) => node.addEventListener('dblclick', (ev) => { if (ev.target.closest('.cprlm-dots, input')) return; ev.preventDefault(); ev.stopPropagation(); this.pickArt(node.dataset.ctxArt); }));
     // Dragging any item row out works like dragging it from a sheet.
     el.querySelectorAll('[data-uuid]').forEach((row) => {
       if (!row.dataset.uuid) return;
@@ -569,7 +589,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
     });
     // Right-click on a slot, weapon or gear row: act on the real item now.
     const root = el.querySelector('.cprlm-root');
-    el.querySelectorAll('[data-ctx-slot], [data-ctx-key], [data-ctx-item], [data-ctx-tab]').forEach((node) => node.addEventListener('contextmenu', (ev) => {
+    el.querySelectorAll('[data-ctx-slot], [data-ctx-key], [data-ctx-item], [data-ctx-tab], [data-ctx-art]').forEach((node) => node.addEventListener('contextmenu', (ev) => {
       ev.preventDefault(); ev.stopPropagation();
       this.openCtx(node, ev.clientX, ev.clientY);
     }));
@@ -592,6 +612,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const d = node.dataset; const box = this.element.querySelector('.cprlm-root').getBoundingClientRect();
     const x = Math.max(4, Math.min(clientX - box.left, box.width - 260));
     if (d.ctxTab) this.ui.ctx = { tab: d.ctxTab, x, y: Math.max(4, clientY - box.top) };
+    else if (d.ctxArt) this.ui.ctx = { art: d.ctxArt, x, y: Math.max(4, Math.min(clientY - box.top, box.height - 200)) };
     else {
       if (this.ui.editing || this.ui.tab !== 'doll') return;
       this.ui.ctx = { itemId: d.ctxItem || null, packed: d.ctxPacked === '1', key: d.ctxKey || null, slot: d.ctxSlot || null, pos: Number(d.ctxPos ?? 0), x, y: Math.max(4, Math.min(clientY - box.top, box.height - 240)) };
@@ -600,7 +621,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
     this.render();
   }
   static _ctxOpen(ev, el) {
-    const sel = '[data-ctx-slot], [data-ctx-key], [data-ctx-item], [data-ctx-tab]';
+    const sel = '[data-ctx-slot], [data-ctx-key], [data-ctx-item], [data-ctx-tab], [data-ctx-art]';
     const node = el.closest(sel) ?? el.parentElement.querySelector(sel); const r = el.getBoundingClientRect();
     this.openCtx(node, r.left, r.bottom + 2);
   }
@@ -615,7 +636,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const cur = this.current();
     try {
       if (zone === 'doll') {
-        if (!this.ui.editing || !cur) return this.status('Press Edit first, then drop gear onto the figure to add it.');
+        if (!this.ui.editing || !cur) return this.status('Press Edit first, then drop gear onto the picture to add it.');
         const n = S.itemPool(this.actor).find((i) => i.id === item.id && (i.where === 'char' ? item.parent.id === this.actor.id : i.where === item.parent.id));
         if (!n?.slot) throw new Error('Only weapons, armor, clothing and single gear items on this character or a linked Stash can go in a loadout.');
         const taken = M.entriesInSlot(cur, n.slot).length;
@@ -735,44 +756,67 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static async _setEquipped(ev, el) { const cur = this.current(); if (cur) await this.saveCurrent(M.setEntryState(cur, JSON.parse(el.dataset.key), 'equipped')); }
   static async _setCarried(ev, el) { const cur = this.current(); if (cur) await this.saveCurrent(M.setEntryState(cur, JSON.parse(el.dataset.key), 'carried')); }
   static async _removeEntry(ev, el) { const cur = this.current(); if (cur) await this.saveCurrent(M.removeEntry(cur, JSON.parse(el.dataset.key))); }
-  static async _toggleConceal(ev, el) { const cur = this.current(); if (cur) { await this.saveCurrent(M.toggleConcealed(cur, JSON.parse(el.dataset.key))); this.status('Saved. Gear up applies concealment.'); } }
+  static async _toggleConceal(ev, el) { const cur = this.current(); if (cur) { await this.saveCurrent(M.toggleConcealed(cur, JSON.parse(el.dataset.key))); this.status('Saved. GEAR UP conceals it or makes it visible.'); } }
   static async _fromCurrent() {
     const cur = this.current(); if (!cur) return;
     await S.ensureUIDs([this.actor]);
     await this.saveCurrent(M.fromCurrent(cur, A.managedItems(this.actor, 'char')));
-    this.status(`${cur.name} now matches what ${this.actor.name} has on.`);
+    this.status(`Saved: ${cur.name} is now what ${this.actor.name} has on.`);
   }
 
   /* ---------------- art ---------------- */
 
   async setArt(patch, msg) { const cur = this.current(); if (!cur) return; await this.saveCurrent({ ...cur, art: { ...(cur.art ?? {}), ...patch } }); if (msg) this.status(msg); }
   async setApplyArt(on) { await this.setArt({ apply: !!on }); }
-  static _uploadArt(ev, el) { this._artKind = el.dataset.kind; this.element.querySelector('[name="artFile"]')?.click(); }
-  async onArtFile(ev) {
-    const file = ev.target.files?.[0]; ev.target.value = ''; if (!file) return;
-    const kind = this._artKind === 'token' ? 'token' : 'portrait';
-    this.status(`Uploading ${kind}…`);
-    try { const path = await uploadArt(this.actor, file, kind); await this.setArt({ [kind]: path }, `Saved ${kind}: ${path}`); }
+  /** 0.3.16: does this loadout have a picture gear up would still put on, and what to say about it. */
+  artState(cur) {
+    const a = cur?.art ?? {}; const who = this.actor.name;
+    if (!a.portrait && !a.token) return { pending: false, note: 'No picture in this loadout. Double-click here to add one.', preview: '' };
+    const news = [a.portrait && a.portrait !== this.actor.img ? 'portrait' : '', a.token && a.token !== this.actor.prototypeToken?.texture?.src ? 'token' : ''].filter(Boolean).join(' and ');
+    if (!(a.apply ?? true)) return { pending: false, note: `GEAR UP leaves ${who}'s portrait and token alone (switched off in Edit).`, preview: news ? "Portrait and token stay as they are (switched off in this loadout's Edit)." : '' };
+    return news ? { pending: true, note: `GEAR UP changes ${who}'s ${news} to this look.`, preview: `The ${news} will change.` } : { pending: false, note: `${who} has this look on.`, preview: '' };
+  }
+  artKind(el) { return (el?.dataset?.kind ?? el?.dataset?.id) === 'token' ? 'token' : 'portrait'; }
+  async saveArt(kind, path) {
+    await this.setArt({ [kind]: path });
+    this.status(!path ? `The ${kind} picture is out of the loadout.` : !(this.current()?.art?.apply ?? true) ? 'Picture saved. GEAR UP leaves it alone: "Swap art on GEAR UP" is off in Edit.' : this.artState(this.current()).pending ? 'Picture saved. GEAR UP puts it on.' : 'Picture saved.');
+  }
+  /** Ask for an image file. The field lives outside the window, so a redraw while the file dialog is open can't lose it. */
+  pickArt(kind) {
+    this.ui.ctx = null;
+    const input = this.element.ownerDocument.createElement('input');
+    Object.assign(input, { type: 'file', accept: 'image/png,image/jpeg,image/webp,image/avif,image/gif' });
+    input.addEventListener('change', () => { const file = input.files?.[0]; this._artInput = null; if (file) this.saveArtFile(file, kind); }, { once: true });
+    this._artInput = input; input.click(); this.render();
+  }
+  async saveArtFile(file, kind) {
+    this.status(`Uploading the ${kind}…`);
+    try { await this.saveArt(kind, await uploadArt(this.actor, file, kind)); }
     catch (e) { ui.notifications.warn(e.message); this.status(e.message); }
   }
+  static _uploadArt(ev, el) { this.pickArt(this.artKind(el)); }
   static async _linkArt(ev, el) {
-    const kind = el.dataset.kind === 'token' ? 'token' : 'portrait';
+    const kind = this.artKind(el); if (this.ui.ctx) { this.ui.ctx = null; this.render(); }
     const input = await A.DialogV2().prompt({
-      window: { title: `Image link for ${kind}` },
-      content: `<p>Paste an image link (http/https) or a path inside Foundry's data folder.</p><input type="text" name="link" style="width:100%" autofocus>`,
+      window: { title: `Image link for the ${kind}` },
+      content: `<p>Paste an image link (http/https) or a path inside Foundry's data folder. Works without a GM.</p><input type="text" name="link" style="width:100%" autofocus>`,
       ok: { label: 'Use link', callback: (event, button) => button.form.elements.link.value },
       rejectClose: false,
     });
     if (input == null) return;
-    try { const link = cleanImageLink(input); await this.setArt({ [kind]: link }, link ? `${kind} set from link.` : `${kind} cleared.`); }
+    try { await this.saveArt(kind, cleanImageLink(input)); }
     catch (e) { ui.notifications.warn(e.message); }
   }
   static _browseArt(ev, el) {
-    const kind = el.dataset.kind === 'token' ? 'token' : 'portrait'; const FP = A.FilePickerImpl();
-    new FP({ type: 'image', current: this.current()?.art?.[kind] ?? '', callback: (path) => this.setArt({ [kind]: path }, `${kind} set.`) }).browse();
+    const kind = this.artKind(el); const FP = A.FilePickerImpl(); if (this.ui.ctx) { this.ui.ctx = null; this.render(); }
+    new FP({ type: 'image', current: this.current()?.art?.[kind] ?? '', callback: (path) => this.saveArt(kind, path) }).browse();
   }
-  static async _currentLook() { await this.setArt({ portrait: this.actor.img, token: this.actor.prototypeToken?.texture?.src ?? null }, `Using ${this.actor.name}'s current portrait and token.`); }
-  static async _clearArt() { await this.setArt({ portrait: null, token: null }, 'Loadout art cleared.'); }
+  /** From the picture menu: one of the two. From Edit: both. */
+  static async _currentLook(ev, el) {
+    this.ui.ctx = null; const both = { portrait: this.actor.img, token: this.actor.prototypeToken?.texture?.src ?? null }; const k = el?.dataset?.id;
+    await this.setArt(k ? { [k]: both[k] } : both, `Using ${this.actor.name}'s current ${k || 'portrait and token'}.`);
+  }
+  static async _clearArt(ev, el) { this.ui.ctx = null; const k = el?.dataset?.id; if (k) return this.saveArt(k, null); await this.setArt({ portrait: null, token: null }, 'The pictures are out of the loadout.'); }
 
   /* ================================================================ */
   /* Gear up                                                           */
@@ -810,7 +854,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const stashes = S.linkedStashes(actor); const prefs = this.prefs;
     const leftStash = this.defaultStash(stashes);
     const plan = M.planGearUp({ loadout: l, pool: S.itemPool(actor), mode: 'stash', choices: prefs.choices, leftStash, defaultChoice: prefs.defaultChoice });
-    if (plan.blocked) return `${plan.duplicate.map((e) => e.name).join(', ')} exists more than once.`;
+    if (plan.blocked) return `${plan.duplicate.map((e) => e.name).join(', ')} exists twice.`;
     const unknown = plan.leftovers.filter((x) => !x.forced && !((x.item.uid && prefs.choices[x.item.uid]) || prefs.choices[x.item.id]));
     if (unknown.length) return `Keep or Store? ${unknown.map((x) => x.item.name).join(', ')}`;
     return null;
@@ -828,7 +872,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
       const leftStash = pv.leftStash ?? this.defaultStash(stashes);
       const choices = { ...this.prefs.choices, ...pv.choices };
       const plan = M.planGearUp({ loadout: cur, pool, mode: pv.mode, choices, leftStash, defaultChoice: this.prefs.defaultChoice });
-      if (plan.blocked) throw new Error('Some loadout items exist more than once. Nothing was moved.');
+      if (plan.blocked) throw new Error('Something in this loadout exists twice. Nothing was moved.');
       // 0.3.9: supplies are planned after the moves (a tracked stack can ride along inside a bag), see the supplies step below.
       let sup = { ops: [], short: [] }; let supProblem = '';
 
@@ -842,7 +886,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
         } },
         // 0.3.9: restock / unload last, planned from the counts as they are now. A supply problem is reported, never
         // allowed to undo or skip the gear up itself (found in the full test: a Smoke Grenade came back inside a jacket).
-        ...(pv.mode === 'stash' && pv.restock ? [{ label: 'Restock and unload supplies', run: async () => {
+        ...(pv.mode === 'stash' && pv.restock ? [{ label: 'Sorting supplies', run: async () => {
           sup = M.planSupplies({ targets: cur.supplies ?? {}, stacks: this.allStacks(stashes), stashId: leftStash, kind: 'both', untracked: false });
           for (const o of sup.ops) {
             try { await moveSupply(actor, game.actors.get(leftStash), o); }
@@ -861,10 +905,11 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
       await S.setPrefs(actor, { choices: remembered, leftStash, restock: !!pv.restock, worn: { id: cur.id, at: Date.now() } });
 
       const stored = plan.store.length; const kept = plan.leftovers.length - stored;
-      const short = (sup.short.length ? ` Still short: ${sup.short.map((s) => `${s.name} ${s.short}`).join(', ')}.` : '') + (supProblem ? ` Supplies not sorted:${supProblem}` : '');
+      const lost = plan.missing.length ? ` ${plan.missing.length} not found.` : '';
+      const short = (sup.short.length ? ` ${shortText(sup.short)}` : '') + (supProblem ? ` Supplies not sorted:${supProblem}` : '');
       this.ui.preview = null;
       this.ui.status = pv.mode === 'stash'
-        ? `Geared up: ${cur.name}. ${plan.retrieve.length + plan.ridesAlong.length} retrieved, ${stored} stored, ${kept} kept${sup.ops.length ? ', supplies sorted' : ''}.${short}`
+        ? `Geared up: ${cur.name}.${[plan.retrieve.length + plan.ridesAlong.length ? `${plan.retrieve.length + plan.ridesAlong.length} from a Stash` : '', stored ? `${stored} stored` : '', kept ? `${kept} extra kept on you` : '', sup.ops.length ? 'supplies sorted' : ''].filter(Boolean).join(', ').replace(/^(.+)$/, ' $1.')}${lost}${short}`
         : `Equipped ${cur.name}.${plan.skipped.length ? ` ${plan.skipped.length} item(s) are in a Stash and were skipped.` : ''}`;
       ui.notifications.info(this.ui.status);
     });
@@ -877,18 +922,18 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
   async runSupplies(kind) {
     await this.guarded(async () => {
       const stashes = S.linkedStashes(this.actor); const stashId = this.supplyStash(stashes);
-      if (!stashId) throw new Error('Link a Stash first (Stash tab).');
+      if (!stashId) throw new Error('Link a Stash first (STASHES, top right).');
       const cur = this.current();
       const plan = M.planSupplies({ targets: cur?.supplies ?? {}, stacks: this.allStacks(stashes), stashId, kind });
       const stash = game.actors.get(stashId);
       if (kind === 'unload' && plan.ops.length) {
-        const ok = await A.DialogV2().confirm({ window: { title: `Unload into ${stash.name}?` }, content: `<p>${plan.ops.map((o) => `${esc(o.name)}: ${o.n}`).join('<br>')}</p><p>Tracked supplies keep their target; untracked ammo goes back in full.</p>`, rejectClose: false });
+        const ok = await A.DialogV2().confirm({ window: { title: `Put extras back in ${stash.name}?` }, content: `<p>${plan.ops.map((o) => `${esc(o.name)}: ${o.n}`).join('<br>')}</p><p>Tracked supplies keep their target; ammo with no target goes back in full.</p>`, rejectClose: false });
         if (!ok) return;
       }
       for (let i = 0; i < plan.ops.length; i++) { const o = plan.ops[i]; this.step(i, plan.ops.length, `${o.name} ${o.to === 'char' ? '+' : '−'}${o.n}`); await moveSupply(this.actor, stash, o); }
       this.ui.status = kind === 'restock'
-        ? (plan.short.length ? `Topped up what ${stash.name} had. Still short: ${plan.short.map((s) => `${s.name} ${s.short}`).join(', ')}.` : `Restocked from ${stash.name}.`)
-        : `Unloaded extras into ${stash.name}.`;
+        ? (plan.short.length ? `Took what ${stash.name} had. ${shortText(plan.short)}` : `Restocked from ${stash.name}.`)
+        : `Extras are back in ${stash.name}.`;
     });
   }
   static _restock() { return this.runSupplies('restock'); }
@@ -919,7 +964,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static async _defaultStashSet(ev, el) {
     const s = game.actors.get(el.dataset.id); if (!s) return;
     await S.setPrefs(this.actor, { leftStash: s.id, supplyStash: s.id });
-    this.status(`${s.name} is now the default Stash for leftovers and supplies.`);
+    this.status(`${s.name} is now where GEAR UP stores things, and where supplies come from.`);
   }
   static _toggleChanges() { Object.assign(this.ui, { showChanges: !this.ui.showChanges, stashPanel: false, ctx: null }); this.render(); }
   static _toggleInventory() { this.ui.invOpen = !this.ui.invOpen; this.render(); }
@@ -953,7 +998,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
         if (from === 'stash' && dest?.system?.equipped !== 'carried') await this.actor.updateEmbeddedDocuments('Item', [{ _id: dest.id, 'system.equipped': 'carried' }]);
       }
       this.ui.picked.clear();
-      this.ui.status = from === 'character' ? `Stored ${ids.length} in ${stash.name}.` : `Retrieved ${ids.length} to ${this.actor.name} as Carried.`;
+      this.ui.status = from === 'character' ? `Stored ${ids.length} in ${stash.name}.` : `Got ${ids.length} from ${stash.name}. Carried now.`;
     });
   }
   static _storePicked() { return this.moveRoots('character'); }
@@ -998,7 +1043,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
       const dest = await GB.moveItem(this.actor, stash, { from: 'stash', itemId: it.id });
       this.step(1, 2, `Equipping ${dest.name}`);
       const moved = await this.equipNow(dest.id, slot);
-      this.ui.status = `${dest.name} fetched from ${stash.name} and Equipped.${moved.length ? ` ${moved.join(', ')} now Carried.` : ''}`;
+      this.ui.status = `Got ${dest.name} from ${stash.name}, Equipped.${moved.length ? ` ${moved.join(', ')} now Carried.` : ''}`;
     });
   }
   static _ctxSwap() {
@@ -1063,7 +1108,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
     });
   }
 
-  /* ---------------- 0.3.3: SET LOADOUT (save what's on now) ---------------- */
+  /* ---------------- 0.3.3: SET LOADOUT, since 0.3.16 SAVE WHAT'S ON ---------------- */
   static async _setLoadout() {
     await this.guarded(async () => {
       const cur = this.current(); if (!cur) return;
@@ -1072,7 +1117,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
       await this.saveCurrent(M.fromCurrent(cur, A.managedItems(this.actor, 'char')));
       await S.setPrefs(this.actor, { worn: { id: cur.id, at: Date.now() } });
       this.ui.undo = { id: cur.id, prev };
-      this.ui.status = `${cur.name} now matches what ${this.actor.name} has on (art and supplies kept).`;
+      this.ui.status = `Saved: ${cur.name} is now what ${this.actor.name} has on. Pictures and supplies stay as they were.`;
     });
   }
   static async _undoSet() {

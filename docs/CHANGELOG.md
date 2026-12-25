@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.16 (2026-12-25): clearer words, and pictures from the main view
+- **Every label says what it means** (Lawless's notes and the first play test). A yellow note starts with "Will" and says what GEAR UP will do; what GEAR UP can't do is light red ("Not found", "Exists twice"). The word that matters comes first and is no longer cut off.
+- **"3 changes" and "3 missing" were often the same three items.** The top bar now reads "WEARING x · 1 different, 3 not found". The line under the picture says what GEAR UP will do: "GEAR UP changes 1, skips 3 not found", or "Nothing to change. 3 not found."
+- **The GEAR UP preview lists what really changes:** Get from a Stash, Draw, Put on, Put away, Take off, Conceal, Make visible. It no longer says "Retrieve (0)", and mentions the pictures only when they will change.
+- **SET LOADOUT is now SAVE WHAT'S ON.** Duplicate → Copy, Unload → Put back, Retrieve → Get, Confirm → GEAR UP NOW.
+- **⋮ menu:** "Do it now" and "Change the saved loadout" instead of "Now" and "Loadout". "Equip from…" on a weapon is "Equip a different weapon…". A missing item no longer offers "Set Carried in loadout".
+- **Items that aren't in the loadout** say "Not in this loadout. GEAR UP asks." A drawn one used to say it would be Carried, while GEAR UP suggests storing it.
+- **Change a loadout's pictures from the main view:** double-click the big picture (portrait) or the round one (token) to upload, or use its ⋮ button or a right-click: upload, use a link, browse, use the current one, remove. The character only changes at GEAR UP.
+- **Uploading without a GM:** a player with Foundry's "Upload New Files" permission saves straight to the picture folder. A GM's client makes that folder at startup. Without the permission a GM has to be online, as before. Links work for everyone, always.
+- The file dialog no longer loses the picture when the window redraws while it is open.
+- Notes and slot names may take two lines. The LOADOUT// lettering steps aside inside the RAVEN//OS console, which leaves more room for the tabs. The dots on the tabs have a tooltip.
+- Edit: carried weapons show their name again (their place pushed it out of the row).
+- Move items to or from a Stash says Carried instead of Owned, as everywhere else.
+
 ## 0.3.15 (2026-12-24)
 - For other modules: `api.loadouts(actor)`, `api.gearUp(actor, id)` and `api.stashes(actor)`. The RAVEN//OS console uses them for a quick loadout choice and the list of linked containers. Nothing else changed.
 
