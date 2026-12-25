@@ -1,12 +1,13 @@
 /**
- * CPR Loadout Manager 0.3.14 — entry point.
+ * CPR Loadout Manager 0.3.15 — entry point.
  * Settings, socket for GM-relayed art uploads, the "Loadout" sheet header button, the token right-click (HUD) button,
  * live refresh hooks.
  */
-import { MOD, supportProblem } from './adapter.js';
+import { MOD, supportProblem, managedItems } from './adapter.js';
 import { setVersionGate, journal } from './native-transfer.js';
 import { supplyJournal } from './supplies.js';
-import { getLoadouts, needsMigration, getPrefs } from './store.js';
+import { getLoadouts, needsMigration, getPrefs, linkedStashes } from './store.js';
+import { isVehicle } from './gobag.js';
 import { openLoadout, refreshFor, refreshAll, quickGearUp } from './app.js';
 import { onSocket, SOCKET } from './art.js';
 
@@ -33,6 +34,12 @@ Hooks.once('ready', () => {
     open: (actor) => openLoadout(actor ?? canvas?.tokens?.controlled?.[0]?.actor ?? game.user.character),
     /** The loadout this character last geared up in: { id, name }, or null. */
     worn: (actor) => { const id = actor ? getPrefs(actor).worn?.id : null, l = id ? getLoadouts(actor).find((x) => x.id === id) : null; return l ? { id: l.id, name: l.name } : null; },
+    /** This character's loadouts, for a quick choice elsewhere: [{ id, name, worn, art }]. */
+    loadouts: (actor) => { if (!actor) return []; const on = getPrefs(actor).worn?.id; return getLoadouts(actor).map((l) => ({ id: l.id, name: l.name, worn: l.id === on, art: l.art?.token || l.art?.portrait || null })); },
+    /** Gear up right away, as from the token's quick list. When something needs a decision, the window opens on it instead. */
+    gearUp: (actor, id) => quickGearUp(actor, id),
+    /** The Stashes and vehicles linked to this character: [{ actor, name, items, vehicle }]. */
+    stashes: (actor) => (actor ? linkedStashes(actor).map((s) => ({ actor: s, name: s.name, items: managedItems(s, s.id).length, vehicle: isVehicle(s) })) : []),
     inspect: (id) => {
       const a = game.actors.get(id);
       return a ? { actor: a.name, loadouts: getLoadouts(a).length, migrationPending: needsMigration(a), transferJournal: journal(a), supplyJournal: supplyJournal(a) } : null;

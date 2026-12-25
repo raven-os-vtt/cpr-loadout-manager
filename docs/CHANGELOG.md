@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.15 (2026-12-24)
+- For other modules: `api.loadouts(actor)`, `api.gearUp(actor, id)` and `api.stashes(actor)`. The RAVEN//OS console uses them for a quick loadout choice and the list of linked containers. Nothing else changed.
+
 ## 0.3.14 (2026-12-24)
 - For other modules: `api.worn(actor)` gives the loadout a character last geared up in. The RAVEN//OS console shows it. Nothing else changed.
 

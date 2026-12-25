@@ -1,5 +1,5 @@
 /**
- * CPR Loadout Manager 0.3.14 — loadout art.
+ * CPR Loadout Manager 0.3.15 — loadout art.
  *  - applyArt: portrait + prototype token + this actor's tokens on the scene (Token Variant Art optional).
  *  - uploadArt: player picks an image; the active GM's client saves it into
  *    <folder>/<actorId>/ and answers with the path. Players need no file-upload permission.
