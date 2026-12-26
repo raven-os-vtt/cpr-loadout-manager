@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1 (2026-12-26): Player Gear, slimmed down
+- **"Crew gear" is now "Player Gear"**, and one slim line per character under one row of headings: the loadout they have on, what is in hand, armor SP, load, and the styles they wear. What is wrong is light red: overloaded, no armor, no helmet. A click unfolds the rest: every weapon, clothing by name, bags, and buttons for their Loadout window and the Style Checker.
+- **The Style Checker's verdict shows by itself.** With the world macro "Style Checker" present, each line carries its rating, and unfolded: threat level, where the outfit fits in and where it is out of place. The macro itself works it out, as it is; nothing of it is copied. Same setting as before (now "Style check in Player Gear"); without the macro nothing of it shows.
+- **Goods a Fixer holds for a deal stay out of loadouts** (RAVEN//OS Fixer marks them "(for <buyer>)"). SAVE WHAT'S ON and + New loadout skip them, GEAR UP doesn't ask about, store or put them away, Supplies leave held stacks alone, and their rows say "Held for a deal. GEAR UP leaves it." They can still be moved by hand.
+- For other modules: `api.playerGear()`; `api.crewGear()` still works. The macro file is `macros/Open_Player_Gear.js`.
+
 ## 0.4.0 (2026-12-26): crew gear for the GM, no combat lock, and guns that share ammo
 - **Fixed: "Installed item Rifle (Basic) is also referenced by…"** Two guns loaded from the same stack of rounds is normal in RED, so it no longer stops a move. A stack that another gun is loaded from is never deleted, also when it is empty. An upgrade that sits in two items at once still stops the move, in plain words.
 - **Crew gear (GM):** a small window with one row per player character: the loadout they have on and whether it still matches, weapons in hand and how many are carried, armor SP, load, bags, and clothing with its style. A click opens that character's own window. It opens from a tile on the RAVEN//OS console's Home, from `macros/Open_Crew_Gear.js`, or with `api.crewGear()`.

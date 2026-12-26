@@ -134,3 +134,9 @@ Record item counts on the character and the Stash before and after every step (b
 - [ ] In a started combat: GEAR UP and Equip work.
 - [ ] GM: Crew gear from the console tile, the macro and `api.crewGear()`; every character once; a change on a character shows by itself; a click on a row opens their window. A player can't open it.
 - [ ] Style check: runs for the character of that row without a selected token; gone with the setting off, or without the macro.
+
+## 19. 0.4.1
+- [ ] GM: the tile, the window title and the setting say Player Gear. One line per character, headings stay on top while scrolling; overloaded and missing armor are light red.
+- [ ] A click on a line unfolds weapons, clothing, bags and the two buttons; a second click folds it; a change on the character keeps it unfolded.
+- [ ] With the Style Checker macro: a rating on each line without any window opening; unfolded: threat level, fits in, out of place. Change a worn piece of clothing: the rating follows. Setting off or no macro: none of it shows.
+- [ ] An item with the Fixer's mark (`flags.raven-os-fixer.hold`) on the character: + New loadout and SAVE WHAT'S ON leave it out; GEAR UP doesn't list it under Keep or store and leaves it as it is; its row says "Held for a deal. GEAR UP leaves it."; a held ammo stack is not in Supplies and Put back leaves it.

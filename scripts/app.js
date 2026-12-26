@@ -217,7 +217,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
     let picker = null;
     if ((ed || ui.picker?.plan) && ui.picker) {
       const used = new Set(res.filter((r) => r.item).map((r) => r.item.id));
-      const options = pool.filter((i) => i.slot === ui.picker.slot && !used.has(i.id))
+      const options = pool.filter((i) => i.slot === ui.picker.slot && !used.has(i.id) && !i.held)
         .map((i) => ({ id: i.id, where: i.where, name: i.name, img: i.img, whereTxt: whereTxt(i), whereCls: whereCls(i) }));
       picker = { ...ui.picker, label: ui.picker.slot === 'jewelry' ? `Jewelry ${ui.picker.pos + 1}` : M.SLOT_LABEL[ui.picker.slot], options, empty: !options.length, clearable: !M.LIST_SLOTS.includes(ui.picker.slot), action: 'pickItem', close: 'closePicker', note: `Gear on ${actor.name} and in every linked Stash. Saved to the loadout only.` };
     } else if (!ed && ui.swap) {
@@ -335,13 +335,14 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
   hoverText({ weapons, gear, groups, ed, menu }) {
     const who = this.actor.name;
     const tip = (t = '') => (/GEAR UP asks/.test(t) ? `${who} has this, but it isn't part of this loadout. When you press GEAR UP you choose: keep it on ${who}, or store it in a Stash. It never moves by itself.`
+      : /^Held for a deal/.test(t) ? `A Fixer is holding this for a deal, so it isn't ${who}'s own. It is never saved into a loadout, and GEAR UP doesn't move it.`
       : /^Not in this loadout/.test(t) ? `${who} has this, but it isn't part of this loadout. GEAR UP leaves it alone.`
         : t.startsWith(NOT_FOUND) || t.startsWith('Not found') ? `It isn't on ${who} or in a linked Stash. GEAR UP skips it and does the rest.`
           : /^(Fix this|Exists twice)/.test(t) ? "Two items count as this one, so GEAR UP can't tell which you mean. Remove one of them on the sheets."
             : /^Will /.test(t) ? `${t} when you press GEAR UP. Nothing moves before that.` : t);
     const chip = { "Can't conceal": "This can't be concealed.", 'In hand': 'Drawn, so everyone can see it.', Concealed: 'Hidden. Click to make it visible.', Visible: 'Everyone can see it. Click to conceal it.' };
     for (const w of [...weapons, ...gear]) Object.assign(w, { overTip: tip(w.over), noteTip: tip(w.note), concealTip: chip[w.concealLabel] ?? '' });
-    for (const s of groups.flatMap((g) => g.slots)) Object.assign(s, { overTip: s.tip || tip(s.over), noteTip: s.note, tip: ed ? `${s.label}: choose what this loadout has here` : s.empty ? `${s.label}: choose something to equip` : `${s.name}: open its sheet` });
+    for (const s of groups.flatMap((g) => g.slots)) Object.assign(s, { overTip: s.tip || tip(s.over), noteTip: tip(s.note), tip: ed ? `${s.label}: choose what this loadout has here` : s.empty ? `${s.label}: choose something to equip` : `${s.name}: open its sheet` });
     for (const i of menu?.items ?? []) if (i.action) i.tip ??= MENU_TIP[i.action]?.replaceAll('%', who) ?? '';
   }
 
@@ -353,7 +354,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const planOf = (it) => res.find((r) => r.item?.where === 'char' && r.item.id === it.id) ?? null;
     // 0.3.16 wording: a yellow note starts with "Will"; what gear up can't do is light red ("Not found", "Exists twice").
     const WILL = { equipped: 'Will be equipped', carried: 'Will be put away' };
-    const ASKS = 'Not in this loadout. GEAR UP asks.';
+    const ASKS = 'Not in this loadout. GEAR UP asks.'; const HELD = 'Held for a deal. GEAR UP leaves it.';
     const ghost = (r) => (r.status === 'missing' ? { over: `${NOT_FOUND}. GEAR UP skips it.`, overBad: true } : r.status === 'duplicate' ? { over: 'Fix this before GEAR UP', overBad: true }
       : { over: r.item.where !== 'char' ? `Will come from ${this.stashName(r.item.where)}` : WILL[r.entry.st] });
     const shownIds = new Set();
@@ -365,7 +366,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
       const drawn = it.st === 'equipped'; const can = !!it.concealable;
       let over = ''; let note = '';
       if (cur) {
-        if (!r) { if (drawn) over = asked.has(it.id) ? ASKS : WILL.carried; else note = asked.has(it.id) ? ASKS : 'Not in this loadout'; }
+        if (!r) { if (it.held) note = HELD; else if (drawn) over = asked.has(it.id) ? ASKS : WILL.carried; else note = asked.has(it.id) ? ASKS : 'Not in this loadout'; }
         else if (r.entry.st !== it.st) over = WILL[r.entry.st];
         else if (can && !drawn && !!r.entry.concealed !== !!it.concealed) over = `Will be ${r.entry.concealed ? 'concealed' : 'visible'}`;
       }
@@ -399,7 +400,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
           if (r && li && r.item?.where === 'char' && r.item.id === li.id) over = r.entry.st === 'equipped' ? '' : 'Will come off';
           else if (r && !r.item) { overBad = true; over = `${r.status === 'missing' ? 'Not found' : 'Exists twice'}: ${r.entry.name}`; tip = r.status === 'missing' ? `${r.entry.name}: ${NOT_FOUND[0].toLowerCase()}${NOT_FOUND.slice(1)}. GEAR UP skips it.` : `${r.entry.name} exists twice. Fix this before GEAR UP.`; }
           else if (r) { over = `Will ${r.entry.st === 'carried' ? 'carry' : 'wear'} ${r.entry.name}`; if (r.item.where !== 'char') tip = `${r.entry.name} comes from ${this.stashName(r.item.where)}.`; }
-          else if (li && !planOf(li)) over = 'Will come off';
+          else if (li && !planOf(li)) { if (li.held) note = HELD; else over = 'Will come off'; }
         }
         if (li) shownIds.add(li.id);
         const base = { slot, pos, label, over, note, tip, overBad, itemId: li?.id ?? '', key: r ? key(r.entry) : '' };
@@ -511,7 +512,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
     // Loadout section: edits the saved plan only, nothing moves.
     if (cur) {
       items.push({ heading: `Change the saved loadout · ${cur.name}`, saved: true });
-      if (live && (!r || r.item?.id !== live.id)) items.push({ action: 'ctxPlanUse', label: `Use this in ${cur.name}`, purple: true });
+      if (live && !live.held && (!r || r.item?.id !== live.id)) items.push({ action: 'ctxPlanUse', label: `Use this in ${cur.name}`, purple: true });
       if (r?.item && !t.fixed) items.push({ action: 'ctxPlanState', label: r.entry.st === 'equipped' ? 'Save as Carried' : 'Save as Equipped', purple: true });
       if (t.fixed) items.push({ action: 'ctxPlanChange', label: r ? 'Choose another for the loadout…' : 'Choose for the loadout…', purple: true });
       if (r) items.push({ action: 'ctxPlanRemove', label: `Remove${live && r.item?.id !== live.id ? ` ${r.entry.name}` : ''} from ${cur.name}`, purple: true });
@@ -563,7 +564,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!stashes.some((s) => s.id === ui.stashView)) ui.stashView = stashes[0]?.id ?? null;
     const view = stashes.find((s) => s.id === ui.stashView);
     const inside = (i, owner) => { if (i.packedIn) return ` · in ${owner.items.get(i.packedIn)?.name ?? 'a bag'}`; const n = i.bag ? GB.contentsDeep(owner, i.id).length : 0; return n ? ` · +${n} inside` : ''; };
-    const row = (i, owner) => ({ bagTxt: inside(i, owner), id: i.id, name: i.name, img: i.img, slot: M.SLOT_LABEL[i.slot] ?? i.type, st: i.st === 'equipped' ? 'Equipped' : 'Carried', on: ui.picked.has(i.id), uuid: this.docFor(i)?.uuid ?? '' });
+    const row = (i, owner) => ({ bagTxt: `${inside(i, owner)}${i.held ? ' · held for a deal' : ''}`, id: i.id, name: i.name, img: i.img, slot: M.SLOT_LABEL[i.slot] ?? i.type, st: i.st === 'equipped' ? 'Equipped' : 'Carried', on: ui.picked.has(i.id), uuid: this.docFor(i)?.uuid ?? '' });
     const onList = A.managedItems(this.actor, 'char').map((i) => row(i, this.actor));
     const inList = view ? A.managedItems(view, view.id).map((i) => row(i, view)) : [];
     const linked = new Set(stashes.map((s) => s.id));

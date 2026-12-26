@@ -171,7 +171,8 @@ export function toggleConcealed(loadout, key) {
 export function fromCurrent(loadout, charItems) {
   const next = clone(loadout);
   // 0.3.5: packed items belong to their bag and travel with it, so they aren't listed on their own.
-  next.entries = charItems.filter((i) => i.slot && !i.packedIn && (i.slot !== 'gear' || i.st === 'equipped')).map((i) => entryFromItem(i, i.st === 'equipped' ? 'equipped' : 'carried'));
+  // 0.4.1: goods held for a Fixer's deal are somebody else's and are never saved.
+  next.entries = charItems.filter((i) => i.slot && !i.packedIn && !i.held && (i.slot !== 'gear' || i.st === 'equipped')).map((i) => entryFromItem(i, i.st === 'equipped' ? 'equipped' : 'carried'));
   return next;
 }
 
@@ -250,7 +251,8 @@ export function planGearUp({ loadout, pool, mode, choices = {}, leftStash = null
   const leftovers = pool
     // Gear outside the loadout is never offered for storing: only what the loadout lists is touched.
     // 0.3.5: a packed item is stowed, not worn: it stays in its bag (Lawless, 2026-12-20).
-    .filter((i) => i.where === 'char' && i.slot && i.slot !== 'gear' && !usedIds.has(i.id) && !i.packedIn)
+    // 0.4.1: goods held for a Fixer's deal aren't asked about, stored or put away.
+    .filter((i) => i.where === 'char' && i.slot && i.slot !== 'gear' && !usedIds.has(i.id) && !i.packedIn && !i.held)
     .map((item) => {
       const stack = Number(item.amount ?? 1) > 1;
       // Choices may be keyed by UID or (before a UID was assigned) by item id.
@@ -383,7 +385,7 @@ export function wornDiff(loadout, pool, stashName = (id) => id) {
   }
   const used = new Set(res.filter((r) => r.item).map((r) => r.item.id));
   for (const i of pool) {
-    if (i.where !== 'char' || !i.slot || i.slot === 'gear' || used.has(i.id) || i.st !== 'equipped') continue;
+    if (i.where !== 'char' || !i.slot || i.slot === 'gear' || used.has(i.id) || i.st !== 'equipped' || i.held) continue;
     changes.push({ name: i.name, text: 'Equipped, not in this loadout' });
   }
   return { changes, count: changes.length, missing, different: changes.length - missing };

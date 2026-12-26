@@ -255,3 +255,15 @@ test('0.3.16 gearUpLine says what gear up will do', () => {
   assert.equal(M.gearUpLine({ name: 'Ivars' }), 'Nothing to change, Ivars has this on');
   assert.equal(M.gearUpLine({ duplicate: 1, different: 4 }), '1 item exists twice: fix that first');
 });
+
+test('0.4.1: goods held for a deal stay out of loadouts and are never asked about', () => {
+  const mine = I('pistol', 'weapon', 'char', 'equipped'), held = I('rifle', 'weapon', 'char', 'carried', { held: true }), worn = I('coat', 'jacket', 'char', 'equipped', { held: true });
+  const saved = M.fromCurrent(M.blankLoadout('A'), [mine, held, worn]);
+  assert.deepEqual(saved.entries.map((e) => e.name), ['pistol']);
+  const p = M.planGearUp({ loadout: saved, pool: [mine, held, worn], mode: 'stash', leftStash: 'apt' });
+  assert.deepEqual(p.leftovers, []); assert.deepEqual(p.store, []);
+  assert.equal(p.patches.some((x) => x.sourceId === 'coat' || x.sourceId === 'rifle'), false);
+  assert.equal(M.wornDiff(saved, [mine, held, worn]).count, 0);
+  assert.equal(M.planDiffersFromCurrent(saved, [mine, held, worn]), false);
+});
+

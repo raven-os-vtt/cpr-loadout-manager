@@ -52,6 +52,10 @@ export function slotOf(item) {
   return null;
 }
 
+/** 0.4.1: goods a Fixer holds for a deal (RAVEN//OS Fixer marks them and adds "(for <buyer>)" to the name). They are
+ * somebody else's, so they stay out of loadouts and supplies, and GEAR UP never moves them. */
+export const heldOf = (item) => !!item?.flags?.['raven-os-fixer']?.hold;
+
 export const equippedOf = (item) => item?.system?.equipped ?? 'owned';
 export const concealableOf = (item) => !!item?.system?.concealable?.concealable;
 export const concealedOf = (item) => !!item?.system?.concealable?.isConcealed;
@@ -116,7 +120,7 @@ export function normalize(item, where) {
     // 0.3.6: on a character, RED's Owned means Carried (Lawless, 2026-12-20: everything owned is on you).
     slot: slotOf(item), st: onChar(item) && equippedOf(item) === 'owned' ? 'carried' : equippedOf(item), amount: Number(item.system?.amount ?? 1),
     concealable: concealableOf(item), concealed: concealedOf(item), where,
-    packedIn: packedIn(item), bag: isBag(item),
+    packedIn: packedIn(item), bag: isBag(item), held: heldOf(item),
   };
 }
 /** 0.3.12: on a vehicle, only its cargo (no compartments, chassis or mounted weapons). */
@@ -146,7 +150,7 @@ export function inventoryItems(actor) {
 export function normalizeStack(item, where) {
   return { id: item.id, key: supplyKey(item.type, item.name), type: item.type, name: item.name, amount: Number(item.system?.amount ?? 0), where, img: item.img };
 }
-export const supplyStacks = (actor, where) => actor.items.filter((i) => SUPPLY_TYPES.includes(i.type) && i.system?.amount !== undefined).map((i) => normalizeStack(i, where));
+export const supplyStacks = (actor, where) => actor.items.filter((i) => SUPPLY_TYPES.includes(i.type) && i.system?.amount !== undefined && !heldOf(i)).map((i) => normalizeStack(i, where));
 
 /** Update fields for a final equip state. */
 export function statePatch(item, st, concealed) {
