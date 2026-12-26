@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0 (2026-12-26): crew gear for the GM, no combat lock, and guns that share ammo
+- **Fixed: "Installed item Rifle (Basic) is also referenced by…"** Two guns loaded from the same stack of rounds is normal in RED, so it no longer stops a move. A stack that another gun is loaded from is never deleted, also when it is empty. An upgrade that sits in two items at once still stops the move, in plain words.
+- **Crew gear (GM):** a small window with one row per player character: the loadout they have on and whether it still matches, weapons in hand and how many are carried, armor SP, load, bags, and clothing with its style. A click opens that character's own window. It opens from a tile on the RAVEN//OS console's Home, from `macros/Open_Crew_Gear.js`, or with `api.crewGear()`.
+- **Style check button** in Crew gear: runs the world macro named "Style Checker" for that character, without selecting a token. A world setting turns the button off; without the macro it doesn't show.
+- **No lock during combat.** Loadouts can be changed at any time.
+- **The bars:** GEAR UP · SAVE WHAT'S ON · EDIT MODE · DUPLICATE. In Edit mode: DONE EDITING · DELETE. "Use what's on now" is gone (SAVE WHAT'S ON does the same, with Undo); Copy is Duplicate again.
+- **One camera button on the picture** instead of two ⋮ buttons. Its menu has the portrait and the token. Double-click and right-click still work.
+- **Every button says what it does when you hover over it**, and so do the yellow and red notes ("Not in this loadout. GEAR UP asks.").
+- The headings in the ⋮ menu are brighter.
+
 ## 0.3.16 (2026-12-25): clearer words, and pictures from the main view
 - **Every label says what it means** (Lawless's notes and the first play test). A yellow note starts with "Will" and says what GEAR UP will do; what GEAR UP can't do is light red ("Not found", "Exists twice"). The word that matters comes first and is no longer cut off.
 - **"3 changes" and "3 missing" were often the same three items.** The top bar now reads "WEARING x · 1 different, 3 not found". The line under the picture says what GEAR UP will do: "GEAR UP changes 1, skips 3 not found", or "Nothing to change. 3 not found."

@@ -1,5 +1,5 @@
 /**
- * CPR Loadout Manager 0.3.16 — entry point.
+ * CPR Loadout Manager 0.4.0 — entry point.
  * Settings, socket for GM-relayed art uploads, the "Loadout" sheet header button, the token right-click (HUD) button,
  * live refresh hooks.
  */
@@ -10,6 +10,7 @@ import { getLoadouts, needsMigration, getPrefs, linkedStashes } from './store.js
 import { isVehicle } from './gobag.js';
 import { openLoadout, refreshFor, refreshAll, quickGearUp } from './app.js';
 import { onSocket, prepareArtFolder, SOCKET } from './art.js';
+import { openCrewGear, refreshCrewGear, registerOnConsole } from './crew.js';
 
 Hooks.once('init', () => {
   game.settings.register(MOD, 'showActorButton', { name: 'Show "Loadout" button on RED character sheets', scope: 'world', config: true, type: Boolean, default: true });
@@ -18,6 +19,7 @@ Hooks.once('init', () => {
   game.settings.register(MOD, 'artFolderMade', { scope: 'world', config: false, type: String, default: '' });
   game.settings.register(MOD, 'artMaxMB', { name: 'Largest art upload (MB)', scope: 'world', config: true, type: Number, default: 5, range: { min: 1, max: 20, step: 1 } });
   game.settings.register(MOD, 'showIcons', { name: 'Show item icons in the Loadout window', hint: 'Small item pictures next to weapons, slots, gear, bags and inventory rows. Per player.', scope: 'client', config: true, type: Boolean, default: true, onChange: () => refreshAll() });
+  game.settings.register(MOD, 'styleCheck', { name: 'Style check button in Crew gear', hint: 'Runs the world macro named "Style Checker" for a character. Without that macro the button does not show.', scope: 'world', config: true, type: Boolean, default: true, onChange: () => refreshCrewGear() });
   setVersionGate(supportProblem);
 });
 
@@ -25,6 +27,7 @@ Hooks.once('ready', () => {
   const problem = supportProblem();
   if (problem) { console.warn(`[${MOD}] Disabled: ${problem}`); return; }
   game.socket.on(SOCKET, (msg) => onSocket(msg).catch((e) => console.error(`[${MOD}] socket`, e)));
+  registerOnConsole();
   prepareArtFolder().catch((e) => console.warn(`[${MOD}] picture folder`, e));
   // 0.3.6: Go-Bag loads its stock weight table after 'ready' and only redraws actor sheets, so stock bags
   // (Carryall…) can be missing from a window opened right after login. Redraw ours when Go-Bag says it's
@@ -34,6 +37,8 @@ Hooks.once('ready', () => {
   game.modules.get(MOD).api = Object.freeze({
     version: game.modules.get(MOD).version,
     open: (actor) => openLoadout(actor ?? canvas?.tokens?.controlled?.[0]?.actor ?? game.user.character),
+    /** GM: the list of what every player character has on. */
+    crewGear: () => openCrewGear(),
     /** The loadout this character last geared up in: { id, name }, or null. */
     worn: (actor) => { const id = actor ? getPrefs(actor).worn?.id : null, l = id ? getLoadouts(actor).find((x) => x.id === id) : null; return l ? { id: l.id, name: l.name } : null; },
     /** This character's loadouts, for a quick choice elsewhere: [{ id, name, worn, art }]. */
@@ -68,12 +73,14 @@ Hooks.on('getHeaderControlsActorSheetV2', (app, controls) => {
 });
 
 // Live refresh: any change to the character, its items, or a linked Stash re-renders its open window.
-const itemChanged = (item) => { if (item?.parent?.documentName === 'Actor') refreshFor(item.parent.id); };
+const changed = (id) => { refreshFor(id); refreshCrewGear(id); };
+const itemChanged = (item) => { if (item?.parent?.documentName === 'Actor') changed(item.parent.id); };
 for (const h of ['createItem', 'updateItem', 'deleteItem']) Hooks.on(h, itemChanged);
-Hooks.on('updateActor', (actor) => refreshFor(actor.id));
+Hooks.on('updateActor', (actor) => changed(actor.id));
+for (const h of ['createActor', 'deleteActor', 'createMacro', 'updateMacro', 'deleteMacro', 'raven-os.crewsChanged', 'raven-os-go-bag.ready']) Hooks.on(h, () => refreshCrewGear());
+Hooks.on('updateUser', (_u, c) => { if (c && 'character' in c) refreshCrewGear(); });
 // 0.3.13: BODY and damage bonuses can come from active effects (cyberware, drugs, injuries).
-for (const h of ['createActiveEffect', 'updateActiveEffect', 'deleteActiveEffect']) Hooks.on(h, (e) => { const a = e?.parent?.documentName === 'Actor' ? e.parent : e?.parent?.parent; if (a?.documentName === 'Actor') refreshFor(a.id); });
-for (const h of ['createCombat', 'updateCombat', 'deleteCombat', 'createCombatant', 'deleteCombatant']) Hooks.on(h, () => refreshAll());
+for (const h of ['createActiveEffect', 'updateActiveEffect', 'deleteActiveEffect']) Hooks.on(h, (e) => { const a = e?.parent?.documentName === 'Actor' ? e.parent : e?.parent?.parent; if (a?.documentName === 'Actor') changed(a.id); });
 
 // Token right-click (Token HUD): a Loadout button in the right column. V13 passes an HTMLElement, V12 a jQuery object.
 // 0.3.4: hovering it lists the character's loadouts; clicking one gears up right away (quickGearUp).

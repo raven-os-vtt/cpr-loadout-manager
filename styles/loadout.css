@@ -72,7 +72,6 @@
 .cprlm-readout b.over { color: var(--red); }
 .cprlm-stashtab { height: 36px; display: flex; align-items: center; gap: 8px; padding: 0 12px; background: transparent; border: 1px solid var(--amber-dim); color: var(--amber); font: 700 13px var(--head); letter-spacing: .08em; cursor: pointer; white-space: nowrap; width: auto; }
 .cprlm-stashtab.active { background: #1f1406; border-color: var(--amber); }
-.cprlm-lockchip { padding: 5px 10px; background: #3a0d14; border: 1px solid var(--red); color: #ff8a95; font: 700 11px var(--head); letter-spacing: .08em; white-space: nowrap; }
 .cprlm-recovery { flex: none; display: flex; align-items: center; gap: 12px; padding: 8px 14px; background: #2a0f14; border-bottom: 1px solid var(--red); }
 .cprlm-recovery i { color: var(--red); } .cprlm-recovery span { flex: 1; }
 
@@ -178,9 +177,6 @@
 .cprlm-left { display: flex; align-items: center; gap: 8px; padding: 5px 8px; background: var(--panel2); border: 1px solid var(--red-deep); }
 .cprlm-left > span { flex: 1; min-width: 0; }
 .cprlm-left small { color: var(--muted); }
-.cprlm-overlay.lock { justify-content: center; align-items: center; }
-.cprlm-lockbox { max-width: 380px; padding: 18px 24px; background: var(--panel); border: 1px solid var(--red); text-align: center; }
-.cprlm-lockbox b { font: 700 16px var(--head); letter-spacing: .1em; color: #ff8a95; }
 
 /* 0.3.1 — tab thumbnails and the worn loadout */
 .cprlm-ltab .thumb { position: relative; width: 28px; height: 28px; flex: none; border-radius: 50%; border: 2px solid var(--red-dim); background: #0e0608; display: flex; align-items: center; justify-content: center; font: 700 11px var(--head); color: var(--muted); }
@@ -230,7 +226,9 @@
 .cprlm-ctx button.cyan { color: var(--cyan); }
 .cprlm-ctx button.purple { color: #d9c2ff; }
 .cprlm-ctx button.bad { color: #ff8a95; }
-.cprlm-ctx .sec { padding: 6px 8px 2px; font: 700 10px var(--head); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.cprlm-ctx .sec { padding: 8px 8px 3px; font: 700 12px var(--head); letter-spacing: .12em; text-transform: uppercase; color: #fff; }
+.cprlm-ctx .sec.saved { color: var(--purple); }
+.cprlm-ctx button + .sec { margin-top: 3px; border-top: 1px solid var(--red-dim); }
 .cprlm-ctx .sec + button { margin-top: 0; }
 .cprlm-ctx button:disabled { color: var(--dim); cursor: default; }
 .cprlm-ctx p { margin: 3px 0 2px; padding: 4px 8px 0; border-top: 1px solid var(--red-deep); font-size: 10.5px; color: var(--muted); }
@@ -372,11 +370,34 @@
 .cprlm-note.pending { color: var(--yellow); }
 .cprlm-tokenwrap { position: absolute; left: 12px; top: 12px; z-index: 2; }
 .cprlm-tokenwrap .token { position: static; }
-.cprlm3 .cprlm-dots.art { position: absolute; z-index: 2; width: 22px; height: 22px; border-color: var(--red-dim); background: rgba(7, 3, 4, .86); color: var(--text); }
+.cprlm3 .cprlm-dots.art { position: absolute; z-index: 2; width: 26px; height: 24px; border-color: var(--red-dim); background: rgba(7, 3, 4, .86); color: var(--text); }
 .cprlm-figure > .cprlm-dots.art { right: 10px; top: 18px; }
-.cprlm3 .cprlm-tokenwrap .cprlm-dots.art { left: 50px; top: 46px; border-radius: 50%; border-color: var(--cyan-dim); }
 .cprlm3 .cprlm-ctx button { height: auto; min-height: 28px; padding-top: 5px; padding-bottom: 5px; line-height: 1.25; }
 .cprlm-preview .chk { align-items: flex-start; }
 /* Edit: a weapon's place goes under its name; the row's buttons used to push the name out altogether. */
 .cprlm3 .cprlm-carried:has(> .cprlm-mini) .main .top { flex-wrap: wrap; row-gap: 1px; }
 .cprlm3 .cprlm-carried:has(> .cprlm-mini) .main .top > .nm { flex: 1 1 100%; white-space: normal; }
+
+/* 0.4.0: Crew gear, the GM's list of what every character has on. Five short columns; they fold under each other when narrow. */
+.cprlm-crewlist { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 14px 16px; scrollbar-width: thin; scrollbar-color: var(--red-dim) transparent; }
+.cprlm-crewlist .cprlm-hd:not(:first-child) { margin-top: 14px; }
+.cprlm-member { display: grid; grid-template-columns: 190px 118px minmax(120px, 1fr) 74px 128px minmax(150px, 1.35fr); gap: 4px 14px; align-items: start; padding: 10px; margin-top: 6px; background: var(--panel); border: 1px solid var(--red-deep); cursor: pointer; }
+.cprlm-member:hover { border-color: var(--red); }
+.cprlm-member .who { display: flex; gap: 10px; min-width: 0; }
+.cprlm-member .who > div { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.cprlm3 .cprlm-member .who img { flex: none; width: 44px; height: 44px; max-width: none; object-fit: cover; object-position: top; border: 1px solid var(--red-dim); border-radius: 50%; background: #000; }
+.cprlm3 .cprlm-member .name { width: auto; height: auto; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--text); font: 700 15px/1.15 var(--head); letter-spacing: .02em; text-align: left; white-space: normal; cursor: pointer; }
+.cprlm3 .cprlm-member .name:hover, .cprlm3 .cprlm-member .name:focus-visible { color: var(--cyan); }
+.cprlm-member small { font-size: 11px; color: var(--muted); }
+.cprlm-member .cprlm-mini { margin-top: 3px; }
+.cprlm-member .cell { min-width: 0; display: flex; flex-direction: column; gap: 2px; line-height: 1.3; }
+.cprlm-member .lbl { font: 700 11px var(--head); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.cprlm-member .pack .it + .lbl { margin-top: 5px; }
+.cprlm-member .it { display: block; font-size: 12px; overflow-wrap: anywhere; }
+.cprlm-member .on b { font: 700 14px/1.2 var(--head); overflow-wrap: anywhere; } .cprlm-member .on b.ok { color: var(--green); } .cprlm-member .on b.off { color: var(--yellow); }
+.cprlm-member em { font-style: normal; font-size: 11px; color: var(--muted); white-space: nowrap; } .cprlm-member em.hid { color: var(--purple); }
+.cprlm-member .wear em { margin-right: 3px; color: var(--soft); font-weight: 700; }
+.cprlm-member .bag { color: var(--cyan); }
+.cprlm-member .load { display: flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--green); } .cprlm-member .load.over { color: #ff8a95; }
+.cprlm-member .load .bar { flex: none; width: 44px; height: 5px; background: #2a0f15; } .cprlm-member .load .fill { display: block; height: 5px; background: currentColor; }
+@container (max-width: 860px) { .cprlm-member { grid-template-columns: 1fr 1fr 1fr; } .cprlm-member .who { grid-column: 1 / -1; } .cprlm-member .wear { grid-column: 2 / -1; } }

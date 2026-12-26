@@ -1,0 +1,41 @@
+<div class="cprlm-root cprlm-crew">
+  <div class="cprlm-crewlist">
+    {{#if problem}}<p class="cprlm-empty">{{problem}}</p>{{/if}}
+    {{#each groups}}
+    <h2 class="cprlm-hd">{{name}}</h2>
+    {{#each members}}
+    <article class="cprlm-member" data-action="member" data-id="{{id}}" title="Open {{name}}'s Loadout window">
+      <div class="who">
+        <img src="{{img}}" alt="" onerror="this.remove()">
+        <div><button type="button" class="name" data-action="member" data-id="{{id}}" title="Open {{name}}'s Loadout window">{{name}}</button><small>{{player}}</small>
+          {{#if style}}<button type="button" class="cprlm-mini cyan" data-action="style" data-id="{{id}}" title="Run the Style Checker macro on {{name}}'s clothes"><i class="fas fa-shirt"></i> Style check</button>{{/if}}</div>
+      </div>
+      {{#if failed}}<p class="cprlm-empty">This character's gear could not be read.</p>{{else}}
+      <div class="cell on">
+        <span class="lbl">Loadout</span>
+        {{#if worn}}<b class="{{#if worn.ok}}ok{{else}}off{{/if}}">{{worn.name}}</b><small title="{{#each worn.changes}}{{name}}: {{text}}&#10;{{/each}}">{{#if worn.ok}}As saved{{else}}{{worn.text}}{{/if}}</small>
+        {{else}}<small>None put on yet</small>{{/if}}
+      </div>
+      <div class="cell arms">
+        <span class="lbl">In hand</span>
+        {{#each drawn}}<span class="it">{{name}}{{#if how}} <em class="{{#if concealed}}hid{{/if}}">{{how}}</em>{{/if}}</span>{{else}}<small>Nothing</small>{{/each}}
+        {{#if carried}}<small title="{{carriedNames}}">+ {{carriedText}}</small>{{/if}}
+      </div>
+      <div class="cell armor">
+        <span class="lbl">Armor SP</span>
+        <span class="it" title="{{sp.headName}}"><b>{{sp.head}}</b> head</span><span class="it" title="{{sp.bodyName}}"><b>{{sp.body}}</b> body</span>
+      </div>
+      <div class="cell pack">
+        {{#if load}}<span class="lbl">Load</span><span class="it load {{#if load.over}}over{{/if}}" title="{{#if load.over}}Over capacity{{else}}Carried now / the most they can carry{{/if}}"><span class="bar"><span class="fill" style="width:{{load.pct}}%"></span></span>{{load.text}}</span>{{/if}}
+        {{#if @root.gobag}}<span class="lbl">Bags</span>{{#each bags}}<span class="it bag" title="{{tip}}">{{name}}</span>{{else}}<small>None</small>{{/each}}{{/if}}
+      </div>
+      <div class="cell wear">
+        <span class="lbl">Wearing</span>
+        {{#each clothes}}<span class="it"><em>{{style}}</em> {{#each items}}<span title="{{name}}">{{short}}</span>{{#unless @last}}, {{/unless}}{{/each}}</span>{{else}}<small>No clothing equipped</small>{{/each}}
+      </div>
+      {{/if}}
+    </article>
+    {{/each}}
+    {{else}}<p class="cprlm-empty">Nobody plays a character yet.</p>{{/each}}
+  </div>
+</div>

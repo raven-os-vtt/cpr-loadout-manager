@@ -158,10 +158,6 @@ export function statePatch(item, st, concealed) {
 /** Character BODY for capacity fallbacks. */
 export const bodyOf = (actor) => Number(actor?.system?.stats?.body?.value ?? 0);
 
-/* ---------------- combat ---------------- */
-
-export const inCombat = (actor) => game.combats.some((c) => c.started && c.combatants.some((cb) => cb.actor?.id === actor.id || cb.actorId === actor.id));
-
 /* ---------------- weight (MMuton's Cyberpunk RED Weight System) ---------------- */
 
 /* ---------------- speed (0.3.5) ---------------- */

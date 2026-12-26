@@ -51,11 +51,19 @@ const installedTree=(root,actor)=>{
     }
   };walk(root,0);
   for(const child of result){
-    const outside=actor.items.filter(other=>!seen.has(other.id)&&refsOf(other).includes(child.id));
-    assert(!outside.length,
-      `Installed item ${child.name} (${child.id}) is also referenced by ${outside.map(x=>`${x.name} (${x.id})`).join(', ')} outside ${root.name}. This Actor inventory needs inspection before another transfer.`);
+    // 0.4.0: RED loads a gun by pointing it at a stack of rounds, and two guns may point at the same stack. That is
+    // normal, so it no longer stops a move. Anything else (an upgrade, say) can only be in one item at a time.
+    const outside=child.type==='ammo'?[]:actor.items.filter(other=>!seen.has(other.id)&&refsOf(other).includes(child.id));
+    assert(!outside.length,`${child.name} is installed in ${root.name} and in ${outside.map(x=>x.name).join(', ')} at the same time (${actor.name}). Take it out of one of them on the sheet, then try again.`);
   }
   return result;
+};
+/** 0.4.0: what goes when `root` leaves `owner`: the item and what is installed in it. A stack of rounds stays when there
+ * are rounds left in it, or when another gun is loaded from it (deleting it would unload that gun). */
+export const leavingIds=(root,kids,owner)=>{
+  const gone=new Set([root.id,...kids.filter(x=>x.type!=='ammo').map(x=>x.id)]);
+  const kept=x=>Number(x.system?.amount??0)>0||owner.items.some(other=>!gone.has(other.id)&&refsOf(other).includes(x.id));
+  return [root.id,...kids.filter(x=>x.type!=='ammo'||!kept(x)).map(x=>x.id)];
 };
 const summary=(root,owner)=>{
   const kids=installedTree(root,owner);
@@ -113,9 +121,9 @@ export async function transferRoot(character,stash,{from,itemId}){
   const sysNs=game.system.id, treeAtSys=!String(game.system.version).replace(/^v/i,'').startsWith('0.92');
   delete payload.flags.cprInstallTree; if(payload.flags[sysNs]) delete payload.flags[sysNs].cprInstallTree;
   if(kids.length){const tree=copy(item.createInstalledObjectData()); if(treeAtSys) foundry.utils.setProperty(payload.flags,`${sysNs}.cprInstallTree`,tree); else payload.flags.cprInstallTree=tree;}
-  // Track every source document that must disappear after commit. Spare ammo
-  // stacks (amount > 0) are intentionally retained, just like RED's sheet.
-  const deletionIds=[item.id,...kids.filter(x=>x.type!=='ammo'||Number(x.system?.amount??0)===0).map(x=>x.id)];
+  // Track every source document that must disappear after commit. Spare ammo stacks
+  // (amount > 0) and stacks another gun is loaded from stay, just like on RED's sheet.
+  const deletionIds=leavingIds(item,kids,source);
   // Allow RED to set a new ID and reconstruct installed components.
   const tx={version:1,phase:'prepared',characterId:character.id,sourceId:source.id,destinationId:destination.id,originalId:item.id,
     rootName:item.name,rootType:item.type,uid,expected:pre,deletionIds,createdId:null,destBeforeIds,started:Date.now()};
@@ -173,7 +181,7 @@ export async function recoverNative(character,stash,{perform=false}={}){
     catch(e){return {status:'manual',message:e.message};}
     if(perform){
       const dest=matches[0];const kids=installedTree(dest,dst);
-      await dst.deleteEmbeddedDocuments('Item',[dest.id,...kids.filter(x=>x.type!=='ammo'||Number(x.system?.amount??0)===0).map(x=>x.id)],{unloadAmmo:false,deleteInstalled:true});
+      await dst.deleteEmbeddedDocuments('Item',leavingIds(dest,kids,dst),{unloadAmmo:false,deleteInstalled:true});
       assert(!dst.items.some(x=>uidOf(x)===tx.uid),'Destination still exists; journal retained.');
       await unsetFlagQuiet(character,TX_KEY);
     }

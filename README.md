@@ -13,7 +13,7 @@ Paper-doll loadouts and an in-play inventory manager for **Cyberpunk RED** (RED-
 - **Supplies:** track ammo, grenades and meds against a target count, then Restock or Put back in one click.
 - **Loadout art:** a portrait and token per loadout, swapped on gear up. Double-click the picture to change it. Players can upload their own: through a GM who is online, or without one if they have Foundry's "Upload New Files" permission. Image links always work.
 - **Right-click everything:** equip, store in a Stash, fetch from a Stash, and (with Go-Bag) put in a bag.
-- **Safe transfers:** moves are journaled, so an interrupted transfer pauses with a Review banner instead of losing gear. The window locks during combat.
+- **Safe transfers:** moves are journaled, so an interrupted transfer pauses with a Review banner instead of losing gear.
 
 Open it from a character sheet's header menu (⋮) → **Loadout**.
 

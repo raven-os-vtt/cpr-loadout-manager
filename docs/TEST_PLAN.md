@@ -10,7 +10,7 @@ Run on the **V13 test install** (`C:\FoundryV13Test`, http://localhost:30013), n
 ## 2. Window
 - [ ] V13: "Loadout" is in the RED sheet's header menu (⋮). (V12: header button.) The window opens, resizes, and doesn't close/reopen when you click things.
 - [ ] Equip/unequip something on the RED sheet: the window updates by itself.
-- [ ] Start a combat with LAB Rook in it: the LOCKED overlay appears; end combat: it unlocks by itself.
+- [ ] (Until 0.3.16) Start a combat: the LOCKED overlay appears. From 0.4.0 there is no combat lock.
 
 ## 3. Editing
 - [ ] Edit → click each slot → the picker lists matching gear from Rook and both Stashes. Pick, clear, Cancel.
@@ -74,7 +74,7 @@ Run on the **V13 test install** (`C:\FoundryV13Test`, http://localhost:30013), n
 - [ ] Right-click Ivars's token, hover the vest: the list shows his loadouts with art; the worn one has a check.
 - [ ] Pick a loadout whose leftovers you've chosen Keep/Store for before: it gears up without opening the window; counts on Ivars and the Stash add up; the notice says what moved.
 - [ ] Pick one with a new leftover item: the window opens on that loadout with the preview, nothing has moved yet.
-- [ ] Click the vest itself: the window opens. In combat: a lock warning, nothing moves.
+- [ ] Click the vest itself: the window opens. From 0.4.0 it also works in combat.
 - [ ] As a player (Peon Claude, owning a test character): the hover list works for their own token only.
 
 ## 13. 0.3.5 Go-Bag
@@ -124,3 +124,13 @@ Record item counts on the character and the Stash before and after every step (b
 - [ ] Double-click the big picture and the round one: a file dialog; ⋮ and right-click: upload, link, browse, current, remove. The character's portrait and token stay the same until GEAR UP.
 - [ ] As a player with "Upload New Files" and no GM online: the upload saves. Without the permission: a plain message; a link works. With a GM online: the upload saves through the GM.
 - [ ] In the console: no LOADOUT// lettering; notes and names aren't cut off.
+
+## 18. 0.4.0
+- [ ] Two guns loaded from one stack, rounds left: store one, get it back, both ways. Rounds in the stack, both magazines and item counts don't change; the other gun stays loaded.
+- [ ] The same with an empty stack (×0): the stack stays while another gun is loaded from it.
+- [ ] Bars: GEAR UP · SAVE WHAT'S ON · EDIT MODE · DUPLICATE, and DONE EDITING · DELETE.
+- [ ] Camera button: Portrait and Token in one menu. Right-click on one picture shows only that one. Double-click still uploads.
+- [ ] Hover over every button and over the yellow and red notes: they say what they mean.
+- [ ] In a started combat: GEAR UP and Equip work.
+- [ ] GM: Crew gear from the console tile, the macro and `api.crewGear()`; every character once; a change on a character shows by itself; a click on a row opens their window. A player can't open it.
+- [ ] Style check: runs for the character of that row without a selected token; gone with the setting off, or without the macro.

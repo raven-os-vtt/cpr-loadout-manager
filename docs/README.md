@@ -8,15 +8,15 @@ A paper-doll Loadout window: pick a loadout, press **GEAR UP**, and the module p
 Built on Foundry's ApplicationV2. The window updates in place and refreshes live when gear changes on the sheet. Transfers go through a journaled engine, so an interrupted move can be reviewed and finished.
 
 - **Paper-doll layout:** weapons on the left; your loadout art in the middle; Head / Face / Upper body / Lower body / Accessories slots on the right (2 jewelry slots).
-- **Loadouts as tabs** with a readiness dot (everything on you / something in a Stash / something not found). Copy, rename in place, delete with confirm.
-- **Easy editing:** press Edit, click a slot and pick from everything on you or in any linked Stash. Or drag gear from the sheet onto the picture. "Use what's on now" takes over what the character has on. Outside Edit, **SAVE WHAT'S ON** does the same in one click, with Undo.
+- **Loadouts as tabs** with a readiness dot (everything on you / something in a Stash / something not found). Duplicate, rename in place, delete with confirm.
+- **Easy editing:** press EDIT MODE, click a slot and pick from everything on you or in any linked Stash. Or drag gear from the sheet onto the picture. Outside Edit mode, **SAVE WHAT'S ON** makes the loadout what the character has on now, with Undo.
 - **Gear up preview:** shows what comes from a Stash, what gets drawn, put on, put away or taken off, what could not be found, the load afterwards, and each item not in the loadout with its own **Keep / Store** switch (remembered per item).
 - **Several Stashes** per character (Apartment, Car Trunk…). Gear up finds each item in whichever Stash holds it.
 - **Concealment:** Carried weapons can be Concealed or Visible; Equipped = in hand = visible; non-concealable weapons say so. Gear up applies it.
 - **Supplies:** track ammo, grenades, meds, etc. with a target count (have / target, − / + right on the panel). **Restock** tops up from a Stash and says what's still short; **Put back** returns surplus and picked-up ammo (asks first). Gear up can restock tracked supplies automatically; it never touches ammo you don't track.
 - **Art:** per-loadout portrait + token, changed from the main view: double-click the picture or the round token to upload, or use the ⋮ button (or a right-click) to upload, use a link, browse the server (if you have file-browser rights), take the current one, or remove it. A new picture only changes what GEAR UP puts on. **Saving without a GM:** give Players "Upload New Files" under Configure Settings → Configure Permissions; without it a GM has to be online. Links need neither. Per-loadout "Swap art on GEAR UP".
 - **Weight and bags (optional):** with RAVEN//OS Go-Bag active, the top bar shows LOAD current / capacity from Go-Bag, the preview estimates load after gearing up (over capacity only warns), the Inventory panel lists each bag and what's in it (with Take out), and bags move with their contents.
-- **Locked in combat:** the window greys out and unlocks by itself when the fight ends.
+- **Crew gear (GM):** one row per player character with what they have on; a click opens their window. Tile on the RAVEN//OS console's Home, macro `Open_Crew_Gear`, or `api.crewGear()`. Optional Style check button (world macro "Style Checker").
 - **Recovery:** if a transfer or supply move is interrupted, a red banner pauses everything until you Review it.
 
 ## Install
