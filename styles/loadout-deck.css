@@ -2,7 +2,9 @@
  * is Deck, and every rule sits under html.ros-deck, so Classic never sees it. Places, buttons and what they do are Classic's: this file changes
  * surfaces, letters and how the window folds up when it is narrow.
  * Colours: yellow gear up and what it would change, cyan bags and next steps, green on you and ready, amber Stashes, red missing or overloaded,
- * purple concealed and what is only saved in the loadout. */
+ * purple concealed and what is only saved in the loadout.
+ * It sits in Foundry's own "modules" layer on purpose: Interface Core's shield (ros-shield) takes everything outside a layer off this window. */
+@layer modules {
 html.ros-deck .cprlm3 {
   --red-dim: #ffffff2e; --red-deep: #ffffff19; --line: #ffffff19; --bad: #ff8a95;
   --bg: #0f1017; --panel: #181a23; --panel2: #14161f; --text: #f4f4fa; --soft: #d2d4e0; --muted: #a7abbd; --dim: #8d91a3; --body: 'Segoe UI', Inter, system-ui, sans-serif;
@@ -119,3 +121,4 @@ html.ros-deck .application.cprlm3 { min-width: 380px; min-height: 420px; }
 
 /* the token's own quick list */
 html.ros-deck #token-hud .cprlm-hud .cprlm-hud-swap { padding: 6px; border: 1px solid #ffffff30; border-radius: 10px; background: #1b1d27; box-shadow: 0 16px 40px #000b; } html.ros-deck #token-hud .cprlm-hud-swap .hd { font: 700 14px Rajdhani, sans-serif; letter-spacing: 0; text-transform: none; color: #fff; } html.ros-deck #token-hud .cprlm-hud-swap .ft { border-top-color: #ffffff19; font: 400 11px 'Segoe UI', sans-serif; color: #a7abbd; } html.ros-deck #token-hud .cprlm-hud-swap button { border-radius: 6px; } html.ros-deck #token-hud .cprlm-hud-swap button:hover { background: #ffffff12; } html.ros-deck #token-hud .cprlm-hud-swap button :is(img, .ph) { border-color: #ffffff3a; }
+}
