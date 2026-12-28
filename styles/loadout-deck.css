@@ -121,4 +121,5 @@ html.ros-deck .application.cprlm3 { min-width: 380px; min-height: 420px; }
 
 /* the token's own quick list */
 html.ros-deck #token-hud .cprlm-hud .cprlm-hud-swap { padding: 6px; border: 1px solid #ffffff30; border-radius: 10px; background: #1b1d27; box-shadow: 0 16px 40px #000b; } html.ros-deck #token-hud .cprlm-hud-swap .hd { font: 700 14px Rajdhani, sans-serif; letter-spacing: 0; text-transform: none; color: #fff; } html.ros-deck #token-hud .cprlm-hud-swap .ft { border-top-color: #ffffff19; font: 400 11px 'Segoe UI', sans-serif; color: #a7abbd; } html.ros-deck #token-hud .cprlm-hud-swap button { border-radius: 6px; } html.ros-deck #token-hud .cprlm-hud-swap button:hover { background: #ffffff12; } html.ros-deck #token-hud .cprlm-hud-swap button :is(img, .ph) { border-color: #ffffff3a; }
+html.ros-deck .cprlm3 .cprlm-stash .cprlm-hd { margin: 0; white-space: nowrap; }
 }

@@ -6,7 +6,7 @@ import { MOD } from './adapter.js';
 
 const CORE = 'raven-os-interface-core', FILE = 'styles/loadout-deck.css';
 /** Bumped with every change to the stylesheet, so no browser keeps an old copy. */
-const BUILD = '2';
+const BUILD = '3';
 export const deckOn = () => !!globalThis.game?.modules?.get(CORE)?.api?.deck?.on;
 /** Also called for a window that was popped out: that is a page of its own. */
 export function deckStyle(doc = globalThis.document) {
