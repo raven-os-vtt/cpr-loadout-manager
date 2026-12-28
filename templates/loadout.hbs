@@ -10,12 +10,12 @@
     </div>
     <button type="button" class="cprlm-btn small new" data-action="newLoadout" title="Save what {{@root.actorName}} has on as a new loadout, copy one, or start empty" {{#if busy}}disabled{{/if}}>+ New loadout</button>
     <div class="cprlm-readout">
-      {{#if worn}}<button type="button" class="cprlm-worn {{#if worn.ok}}ok{{/if}}" data-action="toggleChanges" title="See what's different from {{worn.name}}" {{#if worn.ok}}disabled{{/if}}>WEARING <b>{{worn.name}}</b>{{#unless worn.ok}} · {{worn.text}} <i class="fas fa-caret-down"></i>{{/unless}}</button>
+      {{#if worn}}<button type="button" class="cprlm-worn {{#if worn.ok}}ok{{/if}}" data-action="toggleChanges" title="See what's different from {{worn.name}}" {{#if worn.ok}}disabled{{/if}}>{{#if @root.deck}}Wearing{{else}}WEARING{{/if}} <b>{{worn.name}}</b>{{#unless worn.ok}} · {{worn.text}} <i class="fas fa-caret-down"></i>{{/unless}}</button>
       {{else}}<span class="cprlm-worn none">No loadout on yet</span>{{/if}}
       <span>SP <b>{{sp.head}}</b> head · <b>{{sp.body}}</b> body</span>
-      {{#if load}}<span class="load">LOAD <span class="bar"><span class="fill {{#if load.over}}over{{/if}}" style="width:{{load.pct}}%"></span></span><b class="{{#if load.over}}over{{/if}}">{{load.text}}</b></span>{{/if}}
+      {{#if load}}<span class="load">{{#if deck}}Load{{else}}LOAD{{/if}} <span class="bar"><span class="fill {{#if load.over}}over{{/if}}" style="width:{{load.pct}}%"></span></span><b class="{{#if load.over}}over{{/if}}">{{load.text}}</b></span>{{/if}}
     </div>
-    <button type="button" class="cprlm-stashtab {{#if stashPanel}}active{{/if}}" data-action="toggleStashPanel" title="Link or unlink a Stash, choose the default one, or move items" aria-expanded="{{#if stashPanel}}true{{else}}false{{/if}}"><i class="fas fa-box-open"></i> STASHES · {{stashCount}} <i class="fas fa-caret-down"></i></button>
+    <button type="button" class="cprlm-stashtab {{#if stashPanel}}active{{/if}}" data-action="toggleStashPanel" title="Link or unlink a Stash, choose the default one, or move items" aria-expanded="{{#if stashPanel}}true{{else}}false{{/if}}"><i class="fas fa-box-open"></i> {{#if deck}}Stashes{{else}}STASHES{{/if}} · {{stashCount}} <i class="fas fa-caret-down"></i></button>
   </nav>
 
   {{#if worn.open}}
@@ -285,13 +285,13 @@
   <footer class="cprlm-bottom">
     {{#if tabDoll}}{{#if cur}}
     {{#if editing}}
-    <span class="cprlm-editing">EDITING · {{cur.name}}</span>
-    <button type="button" class="cprlm-btn gear" data-action="toggleEdit" title="Back to what {{actorName}} has on. Your changes are already saved." {{#if busy}}disabled{{/if}}>DONE EDITING</button>
+    <span class="cprlm-editing">{{#if deck}}Editing{{else}}EDITING{{/if}} · {{cur.name}}</span>
+    <button type="button" class="cprlm-btn gear" data-action="toggleEdit" title="Back to what {{actorName}} has on. Your changes are already saved." {{#if busy}}disabled{{/if}}>{{#if deck}}Done editing{{else}}DONE EDITING{{/if}}</button>
     {{#if confirmDelete}}<span class="cprlm-confirm">Delete this loadout? Gear isn't touched. <button type="button" class="cprlm-btn danger small" data-action="deleteConfirm" title="Delete it. This can't be undone.">Delete</button><button type="button" class="cprlm-btn small" data-action="deleteCancel" title="Keep this loadout">Keep</button></span>
     {{else}}<button type="button" class="cprlm-btn danger" data-action="deleteAsk" title="Delete this loadout. No gear moves.">Delete</button>{{/if}}
     {{else}}
-    <button type="button" class="cprlm-btn gear" data-action="gearUp" title="Switch to {{cur.name}}. You see what will move before anything does." {{#if blockGear}}disabled{{/if}}>GEAR UP</button>
-    <button type="button" class="cprlm-btn set" data-action="setLoadout" {{#if noSet}}disabled{{/if}} title="Overwrites {{cur.name}} with what {{actorName}} has on now. To keep both, use + New loadout.">SAVE WHAT'S ON</button>
+    <button type="button" class="cprlm-btn gear" data-action="gearUp" title="Switch to {{cur.name}}. You see what will move before anything does." {{#if blockGear}}disabled{{/if}}>{{#if deck}}Gear up{{else}}GEAR UP{{/if}}</button>
+    <button type="button" class="cprlm-btn set" data-action="setLoadout" {{#if noSet}}disabled{{/if}} title="Overwrites {{cur.name}} with what {{actorName}} has on now. To keep both, use + New loadout.">{{#if deck}}Save what's on{{else}}SAVE WHAT'S ON{{/if}}</button>
     <button type="button" class="cprlm-btn" data-action="toggleEdit" title="Change what {{cur.name}} remembers, piece by piece. No gear moves." {{#if busy}}disabled{{/if}}>Edit mode</button>
     <button type="button" class="cprlm-btn" data-action="duplicate" title="Make a second loadout that starts the same as {{cur.name}}" {{#if busy}}disabled{{/if}}>Duplicate</button>
     {{/if}}
@@ -324,7 +324,7 @@
       {{#if preview.canStore}}<label class="chk"><input type="checkbox" name="restock" {{#if preview.restock}}checked{{/if}}> <span>Restock supplies and put extras back: {{preview.supText}}.{{#if preview.supShort}} {{preview.supShort}}{{/if}}</span></label>{{/if}}
       {{#if preview.artText}}<p class="cprlm-note">{{preview.artText}}</p>{{/if}}
       <div class="cprlm-suprow">
-        <button type="button" class="cprlm-btn gear" data-action="confirmGearUp" title="Move the gear now" {{#if preview.blocked}}disabled{{/if}}>GEAR UP NOW</button>
+        <button type="button" class="cprlm-btn gear" data-action="confirmGearUp" title="Move the gear now" {{#if preview.blocked}}disabled{{/if}}>{{#if deck}}Gear up now{{else}}GEAR UP NOW{{/if}}</button>
         <button type="button" class="cprlm-btn" data-action="cancelPreview" title="Close. Nothing moves.">Cancel</button>
       </div>
     </div>

@@ -3,6 +3,7 @@
  * Settings, socket for GM-relayed art uploads, the "Loadout" sheet header button, the token right-click (HUD) button,
  * live refresh hooks.
  */
+import { deckStyle } from './deck.js';
 import { MOD, supportProblem, managedItems } from './adapter.js';
 import { setVersionGate, journal } from './native-transfer.js';
 import { supplyJournal } from './supplies.js';
@@ -115,3 +116,7 @@ Hooks.on('renderTokenHUD', (hud, html) => {
     col.append(wrap);
   } catch (e) { console.warn(`[${MOD}] token HUD button`, e); }
 });
+
+// Deck: its stylesheet is there before the first window opens. When Deck gives up in the middle of a session, what is open is drawn again.
+Hooks.once('ready', () => deckStyle());
+Hooks.on('raven-os-interface-core.deckStopped', () => { refreshAll(); refreshPlayerGear(); });

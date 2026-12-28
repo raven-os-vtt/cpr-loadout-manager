@@ -2,6 +2,7 @@
  * CPR Loadout Manager 0.3.16 — the Loadout window (ApplicationV2 + Handlebars).
  * Re-renders in place; refreshes live from item / actor / combat hooks (see main.js).
  */
+import { deckOn, deckStyle } from './deck.js';
 import * as M from './model.js';
 import * as A from './adapter.js';
 import * as S from './store.js';
@@ -307,7 +308,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
     }
     this.hoverText({ weapons, gear, groups, ed, menu: ctxMenu });
     return {
-      actorName: actor.name, isGM: game.user.isGM, canBrowse: game.user.can?.('FILES_BROWSE') ?? game.user.isGM,
+      deck: deckOn(), actorName: actor.name, isGM: game.user.isGM, canBrowse: game.user.can?.('FILES_BROWSE') ?? game.user.isGM,
       busy, recovery: !!(tx || stx), recoveryText: tx ? `Transfer interrupted: ${tx.rootName} (${tx.phase}).` : stx ? `Supply move interrupted: ${stx.name}.` : '',
       tabDoll: ui.tab === 'doll', tabStash: ui.tab === 'stash',
       loadouts: loadouts.map((l) => { const r = M.readiness(l, pool); return { id: l.id, name: l.name, active: cur?.id === l.id && ui.tab === 'doll', level: r.level, tip: `${l.id === worn?.id ? 'Geared up in this one. ' : ''}${{ ok: 'Everything in it is on you.', stash: 'Some of it is in a Stash.', bad: r.duplicate ? 'Something in it exists twice.' : "Something in it wasn't found." }[r.level]}`, worn: l.id === worn?.id, thumb: l.art?.token || l.art?.portrait || null, initials: l.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() }; }),
@@ -582,7 +583,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
   /* ================================================================ */
 
   _onRender(context, options) {
-    super._onRender?.(context, options);
+    super._onRender?.(context, options); deckStyle(this.element?.ownerDocument);
     const el = this.element;
     // 0.3.6: a menu with a folded-out list can run past the window's bottom edge; lift it back inside.
     const menu = el.querySelector('.cprlm-ctx');
@@ -616,8 +617,9 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
     }
     // Drops: onto the doll in Edit mode = add to loadout; onto a Stash-tab column = move.
     el.querySelectorAll('[data-drop]').forEach((zone) => {
-      zone.addEventListener('dragover', (ev) => ev.preventDefault());
-      zone.addEventListener('drop', (ev) => this.onDrop(ev, zone.dataset.drop));
+      zone.addEventListener('dragover', (ev) => { ev.preventDefault(); zone.classList.add('drag'); }); // `drag`: Deck shows where it would land
+      zone.addEventListener('dragleave', (ev) => { if (!zone.contains(ev.relatedTarget)) zone.classList.remove('drag'); });
+      zone.addEventListener('drop', (ev) => { zone.classList.remove('drag'); return this.onDrop(ev, zone.dataset.drop); });
     });
   }
 

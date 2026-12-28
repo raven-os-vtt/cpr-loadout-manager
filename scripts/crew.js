@@ -8,6 +8,7 @@
  * window. We then ask that checker for its own numbers. Nothing of the macro is copied. All of it only shows when the
  * world has the macro and the setting is on, so a game without it is not missing anything.
  */
+import { deckStyle } from './deck.js';
 import * as A from './adapter.js';
 import { gearLook } from './look.js';
 import { openLoadout } from './app.js';
@@ -92,6 +93,7 @@ export class PlayerGearApp extends HandlebarsApplicationMixin(ApplicationV2) {
   };
   static PARTS = { main: { template: `modules/${A.MOD}/templates/crew.hbs`, scrollable: ['.cprlm-crewlist'] } };
 
+  _onRender(context, options) { super._onRender?.(context, options); deckStyle(this.element?.ownerDocument); }
   async _prepareContext() {
     const style = !!styleMacro(); this.ids = new Set(); const list = [];
     for (const g of groups()) {

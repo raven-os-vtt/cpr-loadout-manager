@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0 (2026-12-28, Deck 04, branch `deck`, not released)
+- **Deck look.** For a player whose RAVEN//OS interface is Deck, the Loadout window, Player Gear, the questions it asks and the token's quick list are graphite. Same places, same buttons, same checks. Classic is unchanged.
+- On Deck the window folds up when it is narrow (from 380 wide): the picture first, then weapons, supplies and slots in one column, with Gear up in reach at the bottom.
+- On Deck the place where a dragged item would land is marked.
+
 ## 0.4.1 (2026-12-26): Player Gear, slimmed down
 - **"Crew gear" is now "Player Gear"**, and one slim line per character under one row of headings: the loadout they have on, what is in hand, armor SP, load, and the styles they wear. What is wrong is light red: overloaded, no armor, no helmet. A click unfolds the rest: every weapon, clothing by name, bags, and buttons for their Loadout window and the Style Checker.
 - **The Style Checker's verdict shows by itself.** With the world macro "Style Checker" present, each line carries its rating, and unfolded: threat level, where the outfit fits in and where it is out of place. The macro itself works it out, as it is; nothing of it is copied. Same setting as before (now "Style check in Player Gear"); without the macro nothing of it shows.

@@ -8,6 +8,7 @@ import { supplyKey, SUPPLY_TYPES, damageRange } from './model.js';
 import { roots, uidOf } from './native-transfer.js';
 import { packedIn, isBag, isVehicle, isCargo } from './gobag.js';
 
+import { dressedDialogs } from './deck.js';
 export const MOD = 'cpr-loadout-manager';
 export const NS = 'world';
 export const KEYS = {
@@ -34,7 +35,7 @@ export const isSupportedSystem = () => !supportProblem();
 /* ---------------- Foundry API shims (V12 ↔ V13) ---------------- */
 
 export const FilePickerImpl = () => foundry.applications?.apps?.FilePicker?.implementation ?? globalThis.FilePicker;
-export const DialogV2 = () => foundry.applications.api.DialogV2;
+export const DialogV2 = () => dressedDialogs(foundry.applications.api.DialogV2);
 export const fromUuidAny = (uuid) => (foundry.utils.fromUuid ?? globalThis.fromUuid)(uuid);
 export const dragData = (event) => (foundry.applications?.ux?.TextEditor?.implementation ?? globalThis.TextEditor).getDragEventData(event);
 
