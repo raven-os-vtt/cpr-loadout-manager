@@ -89,7 +89,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
     window: { title: 'Loadout', icon: 'fas fa-vest', resizable: true },
     position: { width: 1140, height: 830 },
     actions: {
-      ctxOpen: LoadoutApp._ctxOpen, hintClose: LoadoutApp._hintClose, selectLoadout: LoadoutApp._selectLoadout, newLoadout: LoadoutApp._newLoadout, duplicate: LoadoutApp._duplicate,
+      help: LoadoutApp._help, jump: LoadoutApp._jump, ctxOpen: LoadoutApp._ctxOpen, hintClose: LoadoutApp._hintClose, selectLoadout: LoadoutApp._selectLoadout, newLoadout: LoadoutApp._newLoadout, duplicate: LoadoutApp._duplicate,
       toggleEdit: LoadoutApp._toggleEdit, deleteAsk: LoadoutApp._deleteAsk, deleteConfirm: LoadoutApp._deleteConfirm, deleteCancel: LoadoutApp._deleteCancel,
       openItem: LoadoutApp._openItem, slotClick: LoadoutApp._slotClick, pickItem: LoadoutApp._pickItem, clearSlot: LoadoutApp._clearSlot, closePicker: LoadoutApp._closePicker,
       addWeapon: LoadoutApp._addWeapon, setEquipped: LoadoutApp._setEquipped, setCarried: LoadoutApp._setCarried, removeEntry: LoadoutApp._removeEntry,
@@ -314,6 +314,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
       loadouts: loadouts.map((l) => { const r = M.readiness(l, pool); return { id: l.id, name: l.name, active: cur?.id === l.id && ui.tab === 'doll', level: r.level, tip: `${l.id === worn?.id ? 'Geared up in this one. ' : ''}${{ ok: 'Everything in it is on you.', stash: 'Some of it is in a Stash.', bad: r.duplicate ? 'Something in it exists twice.' : "Something in it wasn't found." }[r.level]}`, worn: l.id === worn?.id, thumb: l.art?.token || l.art?.portrait || null, initials: l.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() }; }),
       noSet: busy || ed || !!tx || !!stx || !cur || !M.planDiffersFromCurrent(cur, live), undo: !!(ui.undo && ui.undo.id === cur?.id),
       hint: loadouts.length === 1 && !ed && ui.tab === 'doll' && !prefs.hintDone,
+      help: deckOn() && !!ui.help, firstTime: deckOn() && !loadouts.length && ui.tab === 'doll',
       worn, gear, invGroups, invCount, invOpen: ui.invOpen, supOpen: ui.supOpen !== false, ctxMenu, stashPanel: ui.stashPanel, liveMode: !ed,
       cur: cur ? { id: cur.id, name: cur.name, ready: ready.text, level: ready.level, legend, artNote: art.note, artPending: art.pending, portrait: cur.art?.portrait || null, token: cur.art?.token || null, initials: cur.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase(), applyArt: cur.art?.apply ?? true } : null,
       editing: ed, confirmDelete: ui.confirmDelete, picker,
@@ -642,6 +643,12 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const node = el.closest(sel) ?? el.parentElement.querySelector(sel); const r = el.getBoundingClientRect();
     this.openCtx(node, r.left, r.bottom + 2);
   }
+  /** Deck: the tip has its place under Help, so a narrow window keeps its room for the gear. */
+  static _help() { this.ui.help = !this.ui.help; this.render(); }
+  /** Deck, narrow: from the weapons to the outfit below them, and back. Only the list moves: `scrollIntoView` would push the window's own bar out of sight too. */
+  static _jump(ev, el) { const box = this.element.querySelector('.cprlm-body'), to = this.element.querySelector(el.dataset.to); if (box && to) box.scrollTop += to.getBoundingClientRect().top - box.getBoundingClientRect().top; }
+  /** Something was saved: said briefly on Deck, and gone after a while. An Undo beside it stays. */
+  saved(long, short) { const text = deckOn() ? short : long; this.ui.status = text; if (deckOn()) setTimeout(() => { if (this.rendered && this.ui.status === text && !this.ui.undo) this.status(''); }, 6000); }
   static async _hintClose() { await S.setPrefs(this.actor, { hintDone: true }); this.render(); }
 
   async onDrop(event, zone) {
@@ -717,7 +724,8 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
       const on = ans.from !== 'copy' && ans.from !== 'empty';
       await this.saveCurrent(l); await S.setPrefs(this.actor, { selected: l.id, ...(on ? { worn: { id: l.id, at: Date.now() } } : {}) });
       Object.assign(this.ui, { tab: 'doll', editing: !on, picker: null, swap: null, ctx: null, preview: null, confirmDelete: false, undo: null,
-        status: on ? `${name} saved from what ${this.actor.name} has on.` : `${name} created. Click a slot to choose its gear, then press DONE EDITING.` });
+        status: `${name} created. Click a slot to choose its gear, then press DONE EDITING.` });
+      if (on) this.saved(`${name} saved from what ${this.actor.name} has on.`, `${name} saved.`);
     });
   }
   static async _duplicate() {
@@ -1126,7 +1134,7 @@ export class LoadoutApp extends HandlebarsApplicationMixin(ApplicationV2) {
       await this.saveCurrent(M.fromCurrent(cur, A.managedItems(this.actor, 'char')));
       await S.setPrefs(this.actor, { worn: { id: cur.id, at: Date.now() } });
       this.ui.undo = { id: cur.id, prev };
-      this.ui.status = `Saved: ${cur.name} is now what ${this.actor.name} has on. Pictures and supplies stay as they were.`;
+      this.saved(`Saved: ${cur.name} is now what ${this.actor.name} has on. Pictures and supplies stay as they were.`, `${cur.name} saved.`);
     });
   }
   static async _undoSet() {

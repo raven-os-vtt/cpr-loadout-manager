@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1 (2026-12-28, Deck polish, branch `deck`, not released)
+Deck only.
+- More room for the gear in a narrow window: the tip is under **Help**, the bar at the bottom is one row (Duplicate is in the ⋮ of the loadout's tab), and saving is confirmed in a word that goes away by itself.
+- Narrow: a link from the weapons to the outfit and slots, and back.
+- Before the first loadout there is one New loadout button, not two.
+
 ## 0.5.0 (2026-12-28, Deck 04, branch `deck`, not released)
 - **Deck look.** For a player whose RAVEN//OS interface is Deck, the Loadout window, Player Gear, the questions it asks and the token's quick list are graphite. Same places, same buttons, same checks. Classic is unchanged.
 - On Deck the window folds up when it is narrow (from 380 wide): the picture first, then weapons, supplies and slots in one column, with Gear up in reach at the bottom.

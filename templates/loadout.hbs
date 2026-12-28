@@ -8,7 +8,7 @@
       {{#if active}}<span class="cprlm-dotwrap" data-ctx-tab="{{id}}"><button type="button" class="cprlm-dots" data-action="ctxOpen" title="Rename, duplicate or delete {{name}}" aria-label="Actions for {{name}}"><i class="fas fa-ellipsis-vertical"></i></button></span>{{/if}}
       {{/each}}
     </div>
-    <button type="button" class="cprlm-btn small new" data-action="newLoadout" title="Save what {{@root.actorName}} has on as a new loadout, copy one, or start empty" {{#if busy}}disabled{{/if}}>+ New loadout</button>
+    {{#unless firstTime}}<button type="button" class="cprlm-btn small new" data-action="newLoadout" title="Save what {{@root.actorName}} has on as a new loadout, copy one, or start empty" {{#if busy}}disabled{{/if}}>+ New loadout</button>{{/unless}}
     <div class="cprlm-readout">
       {{#if worn}}<button type="button" class="cprlm-worn {{#if worn.ok}}ok{{/if}}" data-action="toggleChanges" title="See what's different from {{worn.name}}" {{#if worn.ok}}disabled{{/if}}>{{#if @root.deck}}Wearing{{else}}WEARING{{/if}} <b>{{worn.name}}</b>{{#unless worn.ok}} · {{worn.text}} <i class="fas fa-caret-down"></i>{{/unless}}</button>
       {{else}}<span class="cprlm-worn none">No loadout on yet</span>{{/if}}
@@ -16,6 +16,7 @@
       {{#if load}}<span class="load">{{#if deck}}Load{{else}}LOAD{{/if}} <span class="bar"><span class="fill {{#if load.over}}over{{/if}}" style="width:{{load.pct}}%"></span></span><b class="{{#if load.over}}over{{/if}}">{{load.text}}</b></span>{{/if}}
     </div>
     <button type="button" class="cprlm-stashtab {{#if stashPanel}}active{{/if}}" data-action="toggleStashPanel" title="Link or unlink a Stash, choose the default one, or move items" aria-expanded="{{#if stashPanel}}true{{else}}false{{/if}}"><i class="fas fa-box-open"></i> {{#if deck}}Stashes{{else}}STASHES{{/if}} · {{stashCount}} <i class="fas fa-caret-down"></i></button>
+    {{#if deck}}<button type="button" class="cprlm-help" data-action="help" aria-expanded="{{#if help}}true{{else}}false{{/if}}" title="Help: how this window works" aria-label="Help"><i class="fas fa-circle-question" aria-hidden="true"></i> Help</button>{{/if}}
   </nav>
 
   {{#if worn.open}}
@@ -51,8 +52,10 @@
   <div class="cprlm-recovery"><i class="fas fa-triangle-exclamation"></i><span><b>Paused.</b> {{recoveryText}} Nothing else moves until this is sorted.</span><button type="button" class="cprlm-btn danger" data-action="recovery" title="See what was interrupted and put it right">Review</button></div>
   {{/if}}
 
-  {{#if hint}}
-  <div class="cprlm-hint"><span><b>One loadout saved. For a second one:</b> change what {{actorName}} has on, then press <b>+ New loadout</b>. GEAR UP switches between them. The <i class="fas fa-ellipsis-vertical"></i> on an item (or a right-click) equips it, stores it or puts it in a bag.</span><button type="button" class="cprlm-mini cyan" data-action="hintClose" title="Hide this tip for good">Got it</button></div>
+  {{#if help}}
+  <div class="cprlm-hint"><span><b>A second loadout:</b> change what {{actorName}} has on, then press <b>+ New loadout</b>. Gear up switches between them and shows first what will move. The <i class="fas fa-ellipsis-vertical"></i> on an item (or a right-click) equips it, stores it or puts it in a bag.</span><button type="button" class="cprlm-mini cyan" data-action="help" title="Close Help">Close</button></div>
+  {{else if hint}}
+  <div class="cprlm-hint tip"><span><b>One loadout saved. For a second one:</b> change what {{actorName}} has on, then press <b>+ New loadout</b>. {{#if deck}}Gear up{{else}}GEAR UP{{/if}} switches between them. The <i class="fas fa-ellipsis-vertical"></i> on an item (or a right-click) equips it, stores it or puts it in a bag.</span><button type="button" class="cprlm-mini cyan" data-action="hintClose" title="Hide this tip for good">Got it</button></div>
   {{/if}}
 
   {{#if tabDoll}}
@@ -60,7 +63,7 @@
   <section class="cprlm-body">
     {{!-- Left: weapons + supplies --}}
     <div class="cprlm-col left">
-      <h2 class="cprlm-hd">Weapons · equipped</h2>
+      {{#if deck}}<div class="cprlm-hdrow"><h2 class="cprlm-hd">Weapons · equipped</h2><button type="button" class="cprlm-jump" data-action="jump" data-to=".cprlm-col.mid">Outfit and slots <i class="fas fa-arrow-down" aria-hidden="true"></i></button></div>{{else}}<h2 class="cprlm-hd">Weapons · equipped</h2>{{/if}}
       {{#each weaponsEquipped}}
       {{#if ghost}}
       <div class="cprlm-carried ghost" data-uuid="{{uuid}}" data-ctx-key="{{key}}"><button type="button" class="main" data-action="openItem" title="{{name}}: open its sheet" data-uuid="{{uuid}}"><span class="top"><span class="nm">{{name}}</span><span class="where {{whereCls}}">{{where}}</span></span><span class="over {{#if overBad}}bad{{/if}}" title="{{overTip}}">{{over}}</span></button>{{#unless ../editing}}<button type="button" class="cprlm-dots" data-action="ctxOpen" title="What you can do with it (or right-click)" aria-label="Actions for {{name}}"><i class="fas fa-ellipsis-vertical"></i></button>{{/unless}}</div>
@@ -158,6 +161,7 @@
 
     {{!-- Middle: figure + art --}}
     <div class="cprlm-col mid">
+      {{#if deck}}<button type="button" class="cprlm-jump up" data-action="jump" data-to=".cprlm-col.left"><i class="fas fa-arrow-up" aria-hidden="true"></i> Weapons</button>{{/if}}
       <div class="cprlm-figure" data-drop="doll" data-ctx-art="portrait" title="Double-click to upload a portrait. Right-click for more.">
         <button type="button" class="cprlm-dots art" data-action="ctxOpen" data-ctx-art="both" title="Change this loadout's portrait or token picture" aria-label="Change the portrait or token picture"><i class="fas fa-camera"></i></button>
         {{#if cur.portrait}}<img class="portrait" src="{{cur.portrait}}" alt="Portrait art for {{cur.name}}">
@@ -293,7 +297,7 @@
     <button type="button" class="cprlm-btn gear" data-action="gearUp" title="Switch to {{cur.name}}. You see what will move before anything does." {{#if blockGear}}disabled{{/if}}>{{#if deck}}Gear up{{else}}GEAR UP{{/if}}</button>
     <button type="button" class="cprlm-btn set" data-action="setLoadout" {{#if noSet}}disabled{{/if}} title="Overwrites {{cur.name}} with what {{actorName}} has on now. To keep both, use + New loadout.">{{#if deck}}Save what's on{{else}}SAVE WHAT'S ON{{/if}}</button>
     <button type="button" class="cprlm-btn" data-action="toggleEdit" title="Change what {{cur.name}} remembers, piece by piece. No gear moves." {{#if busy}}disabled{{/if}}>Edit mode</button>
-    <button type="button" class="cprlm-btn" data-action="duplicate" title="Make a second loadout that starts the same as {{cur.name}}" {{#if busy}}disabled{{/if}}>Duplicate</button>
+    <button type="button" class="cprlm-btn dupe" data-action="duplicate" title="Make a second loadout that starts the same as {{cur.name}}" {{#if busy}}disabled{{/if}}>Duplicate</button>
     {{/if}}
     {{/if}}{{/if}}
     {{#if progress}}<span class="cprlm-progress"><span style="width:{{progress.pct}}%"></span></span>{{/if}}
