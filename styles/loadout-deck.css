@@ -90,6 +90,9 @@ html.ros-deck .cprlm3 [data-drop].over-drop, html.ros-deck .cprlm3 [data-drop].d
 
 /* the bar at the bottom */
 html.ros-deck .cprlm-bottom { gap: 10px; padding: 11px 18px; border-top-color: var(--line); background: #12131b; } html.ros-deck .cprlm-status { font-size: 12.5px; } html.ros-deck .cprlm-progress { overflow: hidden; border-radius: 3px; background: #ffffff1c; } html.ros-deck .cprlm-editing { font: 600 13.5px var(--body); letter-spacing: 0; color: var(--purple); } html.ros-deck .cprlm-confirm { font-size: 12.5px; }
+html.ros-deck .cprlm3 .cprlm-bottom .cprlm-btn { flex: 0 0 auto; }
+/* on a wide screen the bars line up with the columns between them */
+html.ros-deck .cprlm-root > :is(.cprlm-top, .cprlm-bottom, .cprlm-hint, .cprlm-stash) { padding-inline: max(18px, calc((100cqi - 1500px) / 2 + 18px)); }
 /* what Gear up would do, and a choice for a slot: on top of the window */
 html.ros-deck .cprlm-overlay { top: 0; bottom: 0; background: #07080dcc; } html.ros-deck .cprlm-preview { width: min(540px, 100%); box-sizing: border-box; gap: 10px; padding: 20px 22px; border-left: 1px solid #ffffff2e; background: #181a23; } html.ros-deck .cprlm-preview p { font-size: 13.5px; } html.ros-deck .cprlm3 .cprlm-left { padding: 8px 10px; }
 html.ros-deck .cprlm-picker { padding: 14px; border: 1px solid #ffffff30; border-radius: 10px; background: #181a23; }
@@ -106,7 +109,7 @@ html.ros-deck .cprlm-pgmore { border-top-color: var(--line); font-size: 13px; } 
 /* ---- narrow. The figure steps aside first, then everything stands in one column that scrolls, with the bar at the bottom in reach ---- */
 html.ros-deck .application.cprlm3 { min-width: 380px; min-height: 420px; }
 @container cprlmroot (max-width: 860px) {
-  html.ros-deck .cprlm-top { flex-wrap: wrap; gap: 6px 12px; padding: 8px 14px; } html.ros-deck .cprlm-tabs { order: -1; flex: 1 1 100%; } html.ros-deck .cprlm-readout { flex: 1 1 auto; flex-flow: row wrap; align-items: center; justify-content: flex-start; gap: 2px 14px; white-space: normal; }
+  html.ros-deck .cprlm-root > .cprlm-top { flex-wrap: wrap; gap: 6px 12px; padding: 8px 14px; } html.ros-deck .cprlm-tabs { order: -1; flex: 1 1 100%; } html.ros-deck .cprlm-readout { flex: 1 1 auto; flex-flow: row wrap; align-items: center; justify-content: flex-start; gap: 2px 14px; white-space: normal; }
   html.ros-deck .cprlm3 :is(.cprlm-changes, .cprlm-stashpanel) { top: 100px; right: 12px; left: 12px; width: auto; }
   html.ros-deck .cprlm-body { display: block; padding: 12px 14px; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: #ffffff3a transparent; } html.ros-deck .cprlm3 .cprlm-col { overflow: visible; padding-right: 0; } html.ros-deck .cprlm-scroll.sup { max-height: none; }
   html.ros-deck .cprlm-col.mid { margin: 12px 0; } html.ros-deck .cprlm-figure { flex: none; height: 230px; } html.ros-deck .cprlm-figure .portrait { object-fit: contain; object-position: center top; } html.ros-deck .cprlm-picker { position: static; margin-top: 12px; max-height: 420px; }
@@ -114,7 +117,7 @@ html.ros-deck .application.cprlm3 { min-width: 380px; min-height: 420px; }
 }
 @container cprlmroot (min-width: 600px) and (max-width: 860px) { html.ros-deck .cprlm-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-content: start; gap: 0 18px; } html.ros-deck .cprlm-col.mid { grid-column: 1 / -1; grid-row: 1; margin: 0 0 12px; } }
 @container cprlmroot (max-width: 560px) {
-  html.ros-deck .cprlm-bottom { gap: 8px; padding: 10px 12px; } html.ros-deck .cprlm3 .cprlm-bottom .cprlm-btn { flex: 1 1 auto; padding: 0 10px; } html.ros-deck .cprlm3 .cprlm-bottom .cprlm-btn.gear { flex-basis: 100%; } html.ros-deck .cprlm-status { flex: 1 1 100%; min-width: 0; text-align: left; } html.ros-deck .cprlm-status:empty { display: none; }
+  html.ros-deck .cprlm-root > .cprlm-bottom { gap: 8px; padding: 10px 12px; } html.ros-deck .cprlm3 .cprlm-bottom .cprlm-btn { flex: 1 1 auto; padding: 0 10px; } html.ros-deck .cprlm3 .cprlm-bottom .cprlm-btn.gear { flex-basis: 100%; } html.ros-deck .cprlm-status { flex: 1 1 100%; min-width: 0; text-align: left; } html.ros-deck .cprlm-status:empty { display: none; }
   html.ros-deck .cprlm-slots.three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   html.ros-deck .cprlm-crewlist { --pg: 12px minmax(0, 1.4fr) minmax(0, 1fr); padding: 0 12px 14px; } html.ros-deck .cprlm-pghead { display: none; } html.ros-deck .cprlm-pgrow .cell.armor { grid-column: 2; } html.ros-deck .cprlm-pgrow .cell.armor .one { display: inline; margin-right: 8px; } html.ros-deck .cprlm-pgrow .cell.load { grid-column: 3; } html.ros-deck .cprlm3 .cprlm-pgrow { gap: 5px 10px; padding: 8px 10px; }
 }
