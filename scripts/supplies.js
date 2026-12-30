@@ -84,17 +84,6 @@ export async function moveSupply(character, stash, op) {
   return { moved: n };
 }
 
-/** Run several moves in order; stops at the first failure. */
-export async function runSupplyOps(character, stash, ops, onStep = () => {}) {
-  let i = 0;
-  for (const op of ops) {
-    onStep(i, op);
-    await moveSupply(character, stash, op);
-    i += 1;
-  }
-  return i;
-}
-
 /**
  * Inspect or repair an interrupted supply move.
  * perform: null (inspect) | 'complete' (finish shrinking the source) | 'rollback' (undo the destination)

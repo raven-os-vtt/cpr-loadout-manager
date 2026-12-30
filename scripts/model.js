@@ -88,7 +88,7 @@ export function migratePreset(preset, resolve = () => null, index = 0) {
 /* ------------------------------------------------------------------ */
 
 /** Find the live item an entry refers to, by UID first, then by the 0.2.x id+name+type fallback. */
-export function resolveEntry(entry, pool) {
+function resolveEntry(entry, pool) {
   if (entry.uid) {
     const hits = pool.filter((i) => i.uid === entry.uid);
     if (hits.length === 1) return { item: hits[0], status: 'ok' };
@@ -286,7 +286,6 @@ export function planGearUp({ loadout, pool, mode, choices = {}, leftStash = null
 /* Supplies                                                            */
 /* ------------------------------------------------------------------ */
 
-const sum = (xs) => xs.reduce((a, b) => a + Number(b.amount || 0), 0);
 
 /** Per-key totals: { key: { type, name, char, [stashId]: n } } */
 export function supplyTotals(stacks) {
@@ -453,5 +452,3 @@ export function inventoryGroups(items, shownIds = new Set(), trackedKeys = new S
   }
   return order.filter((k) => groups[k].length).map((k) => ({ st: k, label: label[k], items: groups[k].sort((a, b) => a.name.localeCompare(b.name)) }));
 }
-
-export const _test = { sum };

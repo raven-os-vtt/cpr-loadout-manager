@@ -30,7 +30,6 @@ export function supportProblem() {
   if (!SUPPORTED.red.includes(redVersion())) return `RED-Core ${redVersion()} is not verified yet (verified: ${SUPPORTED.red.join(', ')}).`;
   return null;
 }
-export const isSupportedSystem = () => !supportProblem();
 
 /* ---------------- Foundry API shims (V12 ↔ V13) ---------------- */
 
@@ -159,9 +158,6 @@ export function statePatch(item, st, concealed) {
   if (concealableOf(item)) patch['system.concealable.isConcealed'] = st === 'equipped' ? false : !!concealed;
   return patch;
 }
-
-/** Character BODY for capacity fallbacks. */
-export const bodyOf = (actor) => Number(actor?.system?.stats?.body?.value ?? 0);
 
 /* ---------------- weight (MMuton's Cyberpunk RED Weight System) ---------------- */
 

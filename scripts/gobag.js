@@ -128,11 +128,6 @@ export async function packInto(item, bagId) {
 
 /* ---------------- moves ---------------- */
 
-/** Does this item hold anything (so it must move with Go-Bag's moveBag)? */
-export function holdsThings(actor, item) {
-  return !!api() && isBag(item) && actor.items.some((i) => i.flags?.[GOBAG]?.containedIn === item.id);
-}
-
 /** 0.3.7: every bag (empty or not) moves through Go-Bag, which never stacks it into a same-name item. */
 export const movesAsBag = (item) => !!api() && isBag(item);
 
