@@ -117,6 +117,5 @@ Hooks.on('renderTokenHUD', (hud, html) => {
   } catch (e) { console.warn(`[${MOD}] token HUD button`, e); }
 });
 
-// Deck: its stylesheet is there before the first window opens. When Deck gives up in the middle of a session, what is open is drawn again.
+// The RAVEN//OS look is there before the first window opens.
 Hooks.once('ready', () => deckStyle());
-Hooks.on('raven-os-interface-core.deckStopped', () => { refreshAll(); refreshPlayerGear(); });

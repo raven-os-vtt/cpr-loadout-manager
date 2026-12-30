@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.2 (2026-12-30, clean-up, branch `cleanup`, not released)
+- Goes with Interface Core 0.26.0, where Deck is the only look. Without Interface Core the module works as before, in its plain look.
+
 ## 0.5.1 (2026-12-28, Deck polish, branch `deck`, not released)
 Deck only.
 - More room for the gear in a narrow window: the tip is under **Help**, the bar at the bottom is one row (Duplicate is in the ⋮ of the loadout's tab), and saving is confirmed in a word that goes away by itself.
