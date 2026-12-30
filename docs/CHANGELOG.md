@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5.2 (2026-12-30, clean-up, branch `cleanup`, not released)
+## 0.5.2 (2026-12-30, clean-up; released with everything since 0.4.1)
 - Goes with Interface Core 0.26.0, where Deck is the only look. Without Interface Core the module works as before, in its plain look.
 - Five functions nothing used are gone.
 
